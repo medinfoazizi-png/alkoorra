@@ -1,7 +1,8 @@
 {
+  "$schema": "node_modules/wrangler/config-schema.json",
   "main": ".open-next/worker.js",
   "name": "alkoorra",
-  "compatibility_date": "2024-12-30",
+  "compatibility_date": "2026-03-01",
   "compatibility_flags": [
     "nodejs_compat",
     "global_fetch_strictly_public"

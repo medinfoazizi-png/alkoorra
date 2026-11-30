@@ -7,7 +7,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 export default defineConfig([
-    globalIgnores([".next-dev/**", ".next/**"]),
+    globalIgnores([".next-dev/**", ".next/**", ".open-next/**", ".wrangler/**"]),
     {
         extends: [...next],
     },

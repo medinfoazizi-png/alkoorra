@@ -1,0 +1,7 @@
+{
+  "/api/matches/route": "app/api/matches/route.js",
+  "/api/fixtures/route": "app/api/fixtures/route.js",
+  "/api/live/route": "app/api/live/route.js",
+  "/api/standings/route": "app/api/standings/route.js",
+  "/api/debug/route": "app/api/debug/route.js"
+}

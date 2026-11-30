@@ -1,0 +1,6 @@
+{
+  "name": "AlKoorra — Live Football Scores, Standings & News",
+  "description": "AlKoorra (alkoorra.com) — Fast mobile-first football scores, live match stats, league standings, and editorial coverage in Arabic, French, and English.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

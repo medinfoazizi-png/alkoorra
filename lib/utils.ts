@@ -7,11 +7,35 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 export function getSiteUrl(): string {
-  return (
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    process.env.APP_URL ||
-    'https://alkoorra.com'
-  ).replace(/\/$/, '');
+  const candidates = [process.env.NEXT_PUBLIC_SITE_URL, process.env.APP_URL];
+  for (const raw of candidates) {
+    const trimmed = raw?.trim();
+    if (!trimmed || trimmed === 'MY_APP_URL') continue;
+    const normalized = /^https?:\/\//i.test(trimmed)
+      ? trimmed
+      : trimmed.includes('.')
+        ? `https://${trimmed}`
+        : '';
+    if (!normalized) continue;
+    try {
+      const parsed = new URL(normalized);
+      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+        return normalized.replace(/\/$/, '');
+      }
+    } catch {
+      // Try next fallback
+    }
+  }
+  return 'https://alkoorra.com';
+}
+
+export function getAdsenseClient(): string | null {
+  const raw = (
+    process.env.NEXT_PUBLIC_ADSENSE_CLIENT ||
+    process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID ||
+    ''
+  ).trim();
+  return /^ca-pub-\d{10,20}$/.test(raw) ? raw : null;
 }
 
 export function tLoc(value: LocalizedString | undefined, locale: Locale): string {

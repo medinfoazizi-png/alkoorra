@@ -1,8 +1,9 @@
 import type { Metadata, Viewport } from 'next';
 import { Cairo, JetBrains_Mono, Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
+import Script from 'next/script';
 import { getServerLocale } from '@/lib/i18n/server';
-import { getSiteUrl } from '@/lib/utils';
+import { getAdsenseClient, getSiteUrl } from '@/lib/utils';
 import { AppProvider } from '@/components/providers/AppProvider';
 import { SiteHeader } from '@/components/layout/SiteHeader';
 import { SiteFooter } from '@/components/layout/SiteFooter';
@@ -31,6 +32,7 @@ const mono = JetBrains_Mono({
 });
 
 const siteUrl = getSiteUrl();
+const adsenseClient = getAdsenseClient();
 
 export const viewport: Viewport = {
   themeColor: '#931800',
@@ -98,6 +100,14 @@ export default async function RootLayout({
         className="min-h-screen bg-[#F5F5F5] dark:bg-[#121212] text-[#1A1A1A] dark:text-slate-100 antialiased"
         suppressHydrationWarning
       >
+        {adsenseClient && (
+          <Script
+            async
+            src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${adsenseClient}`}
+            crossOrigin="anonymous"
+            strategy="afterInteractive"
+          />
+        )}
         <AppProvider initialLocale={locale}>
           <div className="flex min-h-screen flex-col">
             <SiteHeader />

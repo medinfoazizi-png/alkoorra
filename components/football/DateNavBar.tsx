@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Calendar } from 'lucide-react';
 import { useApp } from '@/components/providers/AppProvider';
 import { getRiyadhDateString, shiftRiyadhDate } from '@/lib/time';
@@ -8,13 +8,24 @@ import { formatDate } from '@/lib/format';
 
 export function DateNavBar({
   selectedDate,
+  initialToday,
   onSelectDate,
 }: {
   selectedDate: string;
+  initialToday?: string;
   onSelectDate: (date: string) => void;
 }) {
   const { dict, locale } = useApp();
-  const today = getRiyadhDateString();
+  const [today, setToday] = useState<string>(initialToday ?? selectedDate);
+
+  useEffect(() => {
+    const id = window.requestAnimationFrame(() => {
+      const current = getRiyadhDateString();
+      setToday((prev) => (prev === current ? prev : current));
+    });
+    return () => window.cancelAnimationFrame(id);
+  }, []);
+
   const yesterday = shiftRiyadhDate(today, -1);
   const tomorrow = shiftRiyadhDate(today, 1);
 

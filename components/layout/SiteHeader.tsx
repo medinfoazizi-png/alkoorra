@@ -55,6 +55,7 @@ export function SiteHeader() {
   const navItems = [
     { href: '/', label: dict.nav.home, matchExact: true },
     { href: '/#matches', label: dict.nav.matches, matchExact: false },
+    { href: '/watch', label: dict.nav.watch, matchPrefix: '/watch' },
     { href: '/standings', label: dict.nav.standings, matchPrefix: '/standings' },
     { href: '/news', label: dict.nav.news, matchPrefix: '/news' },
     { href: '/contact', label: dict.nav.contact, matchPrefix: '/contact' },
@@ -81,7 +82,7 @@ export function SiteHeader() {
           {/* Desktop Navigation */}
           <nav
             aria-label="Main navigation"
-            className="hidden lg:flex items-center gap-5 text-sm font-bold text-[#1A1A1A] dark:text-slate-200"
+            className="hidden lg:flex items-center gap-4 xl:gap-5 text-sm font-bold text-[#1A1A1A] dark:text-slate-200"
           >
             {navItems.map((item) => {
               const active = item.matchExact

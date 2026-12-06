@@ -65,6 +65,11 @@ export function SiteFooter() {
                 </Link>
               </li>
               <li>
+                <Link href="/watch" className="hover:text-[#931800] dark:hover:text-[#ff6b4a] transition-colors">
+                  {dict.nav.watch}
+                </Link>
+              </li>
+              <li>
                 <Link href="/standings" className="hover:text-[#931800] dark:hover:text-[#ff6b4a] transition-colors">
                   {dict.nav.standings}
                 </Link>

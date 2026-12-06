@@ -1,4 +1,3 @@
-import { FOOTBALL_CONFIG } from './config/football';
 import type { Locale } from './types';
 
 const NUMBER_LOCALE_MAP: Record<Locale, string> = {
@@ -7,16 +6,44 @@ const NUMBER_LOCALE_MAP: Record<Locale, string> = {
   en: 'en-US',
 };
 
-const DATE_LOCALE_MAP: Record<Locale, string> = {
-  ar: 'ar-u-nu-latn',
-  fr: 'fr-FR',
-  en: 'en-US',
+const RIYADH_OFFSET_MS = 3 * 60 * 60 * 1000;
+
+const WEEKDAYS: Record<Locale, readonly string[]> = {
+  ar: ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'],
+  fr: ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'],
+  en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
 };
 
-const TIME_LOCALE_MAP: Record<Locale, string> = {
-  ar: 'ar-u-nu-latn',
-  fr: 'fr-FR',
-  en: 'en-US',
+const MONTHS: Record<Locale, readonly string[]> = {
+  ar: [
+    'يناير',
+    'فبراير',
+    'مارس',
+    'أبريل',
+    'مايو',
+    'يونيو',
+    'يوليو',
+    'أغسطس',
+    'سبتمبر',
+    'أكتوبر',
+    'نوفمبر',
+    'ديسمبر',
+  ],
+  fr: [
+    'janv.',
+    'févr.',
+    'mars',
+    'avr.',
+    'mai',
+    'juin',
+    'juil.',
+    'août',
+    'sept.',
+    'oct.',
+    'nov.',
+    'déc.',
+  ],
+  en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
 };
 
 function parseWallClockDate(input: Date | string): Date | null {
@@ -43,6 +70,23 @@ function parseWallClockDate(input: Date | string): Date | null {
 
   const dt = new Date(trimmed);
   return Number.isNaN(dt.getTime()) ? null : dt;
+}
+
+function toRiyadhWallClock(dt: Date) {
+  const shifted = new Date(dt.getTime() + RIYADH_OFFSET_MS);
+  return {
+    year: shifted.getUTCFullYear(),
+    monthIndex: shifted.getUTCMonth(),
+    day: shifted.getUTCDate(),
+    weekdayIndex: shifted.getUTCDay(),
+    hours24: shifted.getUTCHours(),
+    minutes: shifted.getUTCMinutes(),
+    seconds: shifted.getUTCSeconds(),
+  };
+}
+
+function pad2(value: number): string {
+  return String(value).padStart(2, '0');
 }
 
 /**
@@ -100,12 +144,7 @@ export function formatStatValue(value: number | string, locale: Locale): string 
   if (typeof value === 'string' && value.trim().endsWith('%')) {
     const numeric = Number(value.trim().slice(0, -1));
     if (!Number.isNaN(numeric) && Number.isFinite(numeric)) {
-      const intlLocale = NUMBER_LOCALE_MAP[locale] ?? NUMBER_LOCALE_MAP.ar;
-      return new Intl.NumberFormat(intlLocale, {
-        style: 'percent',
-        maximumFractionDigits: 1,
-        numberingSystem: 'latn',
-      }).format(numeric / 100);
+      return `${formatNumber(numeric, locale, { maximumFractionDigits: 1 })}%`;
     }
   }
   return formatNumber(value, locale);
@@ -162,7 +201,7 @@ export function formatMinute(
 }
 
 /**
- * Formats kickoff or clock time in Asia/Riyadh timezone with explicit numberingSystem: "latn":
+ * Formats kickoff or clock time in Asia/Riyadh (UTC+3) deterministically across server and client:
  * - Arabic ('ar'): 12-hour with ص/م and Latin digits (e.g. "06:15 م")
  * - French / English ('fr' | 'en'): 24-hour Latin digits (e.g. "18:15")
  */
@@ -175,31 +214,24 @@ export function formatTime(
   if (!dt) return typeof date === 'string' ? date : '';
 
   const includeSeconds = options?.includeSeconds ?? false;
-  const intlLocale = TIME_LOCALE_MAP[locale] ?? TIME_LOCALE_MAP.ar;
+  const { hours24, minutes, seconds } = toRiyadhWallClock(dt);
+  const mm = pad2(minutes);
+  const ss = pad2(seconds);
 
   if (locale === 'ar') {
-    return new Intl.DateTimeFormat(intlLocale, {
-      timeZone: FOOTBALL_CONFIG.TIMEZONE,
-      numberingSystem: 'latn',
-      hour: '2-digit',
-      minute: '2-digit',
-      ...(includeSeconds ? { second: '2-digit' } : {}),
-      hour12: true,
-    }).format(dt);
+    const period = hours24 >= 12 ? 'م' : 'ص';
+    const hour12 = hours24 % 12 || 12;
+    const hh = pad2(hour12);
+    return includeSeconds ? `${hh}:${mm}:${ss} ${period}` : `${hh}:${mm} ${period}`;
   }
 
-  return new Intl.DateTimeFormat(intlLocale, {
-    timeZone: FOOTBALL_CONFIG.TIMEZONE,
-    numberingSystem: 'latn',
-    hour: '2-digit',
-    minute: '2-digit',
-    ...(includeSeconds ? { second: '2-digit' } : {}),
-    hourCycle: 'h23',
-  }).format(dt);
+  const hh = pad2(hours24);
+  return includeSeconds ? `${hh}:${mm}:${ss}` : `${hh}:${mm}`;
 }
 
 /**
- * Formats calendar dates (weekday/day/month/year) in Asia/Riyadh timezone with explicit numberingSystem: "latn".
+ * Formats calendar dates (weekday/day/month/year) in Asia/Riyadh (UTC+3) deterministically
+ * across server and client ICU implementations while keeping Latin digits.
  */
 export function formatDate(
   date: Date | string,
@@ -209,17 +241,25 @@ export function formatDate(
   const dt = parseWallClockDate(date);
   if (!dt) return typeof date === 'string' ? date : '';
 
-  const intlLocale = DATE_LOCALE_MAP[locale] ?? DATE_LOCALE_MAP.ar;
   const includeWeekday = options?.weekday !== false;
   const includeYear = options?.includeYear ?? false;
+  const { year, monthIndex, day, weekdayIndex } = toRiyadhWallClock(dt);
 
-  return new Intl.DateTimeFormat(intlLocale, {
-    timeZone: FOOTBALL_CONFIG.TIMEZONE,
-    calendar: 'gregory',
-    numberingSystem: 'latn',
-    ...(includeWeekday ? { weekday: 'short' as const } : {}),
-    day: 'numeric',
-    month: 'short',
-    ...(includeYear ? { year: 'numeric' as const } : {}),
-  }).format(dt);
+  const weekdayName = WEEKDAYS[locale][weekdayIndex];
+  const monthName = MONTHS[locale][monthIndex];
+  const dayStr = formatNumber(day, locale);
+  const yearStr = formatNumber(year, locale);
+
+  if (locale === 'ar') {
+    const datePart = includeYear ? `${dayStr} ${monthName} ${yearStr}` : `${dayStr} ${monthName}`;
+    return includeWeekday ? `${weekdayName}، ${datePart}` : datePart;
+  }
+
+  if (locale === 'fr') {
+    const datePart = includeYear ? `${dayStr} ${monthName} ${yearStr}` : `${dayStr} ${monthName}`;
+    return includeWeekday ? `${weekdayName} ${datePart}` : datePart;
+  }
+
+  const datePart = includeYear ? `${monthName} ${dayStr}, ${yearStr}` : `${monthName} ${dayStr}`;
+  return includeWeekday ? `${weekdayName}, ${datePart}` : datePart;
 }

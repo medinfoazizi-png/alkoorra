@@ -140,20 +140,16 @@ export function LiveScoreBoard({
     fetchFixtures(nextDate);
   };
 
-  const isViewingToday = selectedDate === getRiyadhDateString();
-  const hasLiveWindowMatch = useMemo(
-    () => matches.some((m) => isMatchInLiveWindow(m)),
-    [matches]
-  );
-
   // Smart live polling every 5 minutes ONLY when viewing Riyadh today, a match is in its live window, and quota allows
   useEffect(() => {
+    const isViewingToday = selectedDate === getRiyadhDateString();
+    const hasLiveWindowMatch = matches.some((m) => isMatchInLiveWindow(m));
     if (!isViewingToday || !hasLiveWindowMatch || pollingPaused) return;
     const intervalId = window.setInterval(() => {
       pollLiveMatches();
     }, FOOTBALL_CONFIG.CACHE_TTL.LIVE_MS);
     return () => window.clearInterval(intervalId);
-  }, [isViewingToday, hasLiveWindowMatch, pollingPaused, pollLiveMatches]);
+  }, [selectedDate, matches, pollingPaused, pollLiveMatches]);
 
   const liveCount = useMemo(
     () => matches.filter((m) => m.status === 'LIVE').length,
@@ -207,7 +203,11 @@ export function LiveScoreBoard({
 
   return (
     <section id="matches" className="space-y-4">
-      <DateNavBar selectedDate={selectedDate} onSelectDate={handleDateChange} />
+      <DateNavBar
+        selectedDate={selectedDate}
+        initialToday={initialDate}
+        onSelectDate={handleDateChange}
+      />
 
       {/* Competition Filter Chips */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1">

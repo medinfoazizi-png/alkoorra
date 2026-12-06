@@ -42,18 +42,20 @@ export function MatchCard({
   };
 
   return (
-    <Link
-      href={`/matches/${match.id}`}
+    <div
       dir={dir}
-      className={`group block rounded-xl border bg-white dark:bg-[#1C1C1C] shadow-xs transition-all hover:shadow-md hover:border-[#931800]/50 ${
+      className={`group rounded-xl border bg-white dark:bg-[#1C1C1C] shadow-xs transition-all hover:shadow-md hover:border-[#931800]/50 ${
         isLive
           ? 'border-[#E5E7EB] dark:border-[#2E2E2E] border-s-4 border-s-[#931800]'
           : 'border-[#E5E7EB] dark:border-[#2E2E2E]'
       }`}
     >
       <div className="flex items-center justify-between gap-2 sm:gap-4 px-3 sm:px-5 py-3.5">
-        {/* Main 3-Column Matchup: [Home Team + Home Score] - [Away Score + Away Team] */}
-        <div className="flex-1 min-w-0 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-4">
+        {/* Main 3-Column Matchup Link: [Home Team + Home Score] - [Away Score + Away Team] */}
+        <Link
+          href={`/matches/${match.id}`}
+          className="flex-1 min-w-0 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-4"
+        >
           {/* Home Block (Right in RTL, Left in LTR) */}
           <div className="flex items-center justify-end gap-2 sm:gap-2.5 min-w-0">
             <span
@@ -146,7 +148,7 @@ export function MatchCard({
               <bdi>{awayName}</bdi>
             </span>
           </div>
-        </div>
+        </Link>
 
         {/* Favorite Star Toggle */}
         <button
@@ -161,7 +163,10 @@ export function MatchCard({
 
       {/* Informational Broadcast & Competition Row (No Video Links) */}
       {(match.tvChannels?.length || match.commentator || league) && (
-        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 border-t border-[#F5F5F5] dark:border-[#262626] px-4 py-2 text-[11px] text-[#6B7280] dark:text-slate-400">
+        <Link
+          href={`/matches/${match.id}`}
+          className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 border-t border-[#F5F5F5] dark:border-[#262626] px-4 py-2 text-[11px] text-[#6B7280] dark:text-slate-400"
+        >
           {match.tvChannels && match.tvChannels.length > 0 && (
             <span className="inline-flex items-center gap-1">
               <Tv className="h-3.5 w-3.5 text-[#931800] dark:text-[#ff6b4a] shrink-0" />
@@ -175,8 +180,8 @@ export function MatchCard({
             </span>
           )}
           {league && <span>{tLoc(league.name, locale)}</span>}
-        </div>
+        </Link>
       )}
-    </Link>
+    </div>
   );
 }

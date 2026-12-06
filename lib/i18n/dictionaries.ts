@@ -8,6 +8,7 @@ export interface Dictionary {
   nav: {
     home: string;
     matches: string;
+    watch: string;
     standings: string;
     news: string;
     contact: string;
@@ -183,6 +184,22 @@ export interface Dictionary {
     successMessage: string;
     errorMessage: string;
   };
+  watch: {
+    title: string;
+    subtitle: string;
+    server1: string;
+    server2: string;
+    reload: string;
+    loading: string;
+    blockedTitle: string;
+    blockedBody: string;
+    unreachableBody: string;
+    openExternal: string;
+    switchServer: string;
+    troubleshootAction: string;
+    authorizedNotice: string;
+    activeLabel: string;
+  };
 }
 
 export const dictionaries: Record<Locale, Dictionary> = {
@@ -194,6 +211,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
     nav: {
       home: 'الرئيسية',
       matches: 'مباريات اليوم',
+      watch: 'مشاهدة المباريات',
       standings: 'الترتيب',
       news: 'الأخبار',
       contact: 'اتصل بنا',
@@ -369,6 +387,22 @@ export const dictionaries: Record<Locale, Dictionary> = {
       successMessage: 'تم استلام رسالتك بنجاح. سيتواصل معك فريق التحرير في أقرب وقت.',
       errorMessage: 'يرجى التحقق من جميع الحقول وإعادة المحاولة.',
     },
+    watch: {
+      title: 'مشاهدة المباريات',
+      subtitle: 'مشغل مباريات متجاوب يعمل على الجوال والكمبيوتر مع إمكانية التبديل بين السيرفرات المعتمدة.',
+      server1: 'السيرفر 1',
+      server2: 'السيرفر 2',
+      reload: 'إعادة تحميل المشغل',
+      loading: 'جاري تحميل المشغل...',
+      blockedTitle: 'تعذر عرض المشغل داخل الصفحة',
+      blockedBody: 'قام مزود البث الخارجي بحظر تضمين الإطار أو تعذر تحميل المشغل في متصفحك. يمكنك تجربة السيرفر البديل أو فتح المشغل المعتمد مباشرة.',
+      unreachableBody: 'المشغل المحدد غير متاح حالياً من طرف المزود الخارجي. يرجى التبديل إلى السيرفر الآخر أو المحاولة لاحقاً.',
+      openExternal: 'فتح المشغل في نافذة جديدة',
+      switchServer: 'التبديل إلى',
+      troubleshootAction: 'لا يعمل المشغل أو الشاشة فارغة؟',
+      authorizedNotice: 'يتم عرض البث عبر مشغل خارجي معتمد. تتبع جودة وتوفر البث للمزود الخارجي.',
+      activeLabel: 'المشغل النشط',
+    },
   },
   fr: {
     brandName: 'AlKoorra',
@@ -378,6 +412,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
     nav: {
       home: 'Accueil',
       matches: 'Matchs du jour',
+      watch: 'Direct TV',
       standings: 'Classements',
       news: 'Actualités',
       contact: 'Contact',
@@ -553,6 +588,22 @@ export const dictionaries: Record<Locale, Dictionary> = {
       successMessage: 'Votre message a bien été envoyé. Notre rédaction vous répondra rapidement.',
       errorMessage: 'Veuillez vérifier tous les champs et réessayer.',
     },
+    watch: {
+      title: 'Regarder les matchs',
+      subtitle: 'Lecteur vidéo 16:9 adaptatif sur mobile et ordinateur avec changement de serveur autorisé.',
+      server1: 'Serveur 1',
+      server2: 'Serveur 2',
+      reload: 'Recharger le lecteur',
+      loading: 'Chargement du lecteur...',
+      blockedTitle: 'Intégration bloquée par le fournisseur',
+      blockedBody: 'Le fournisseur externe bloque l’affichage dans un cadre intégré (iframe) ou votre navigateur restreint son chargement. Essayez l’autre serveur ou ouvrez le lecteur directement.',
+      unreachableBody: 'Le serveur sélectionné est momentanément indisponible. Passez à l’autre serveur ou réessayez.',
+      openExternal: 'Ouvrir le lecteur externe',
+      switchServer: 'Passer au',
+      troubleshootAction: 'Lecteur bloqué ou écran vide ?',
+      authorizedNotice: 'Lecteur externe intégré via une source autorisée. La disponibilité dépend du fournisseur externe.',
+      activeLabel: 'Serveur actif',
+    },
   },
   en: {
     brandName: 'AlKoorra',
@@ -562,6 +613,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
     nav: {
       home: 'Home',
       matches: "Today's Matches",
+      watch: 'Watch Live',
       standings: 'Standings',
       news: 'News',
       contact: 'Contact',
@@ -736,6 +788,22 @@ export const dictionaries: Record<Locale, Dictionary> = {
       messageLabel: 'Message',
       successMessage: 'Thank you! Your message has been received by our editorial team.',
       errorMessage: 'Please check all required fields and try again.',
+    },
+    watch: {
+      title: 'Watch Matches',
+      subtitle: 'Responsive 16:9 player for mobile and desktop with approved Server 1 and Server 2 switching.',
+      server1: 'Server 1',
+      server2: 'Server 2',
+      reload: 'Reload Player',
+      loading: 'Loading player...',
+      blockedTitle: 'Iframe Embedding Blocked by Provider',
+      blockedBody: 'The external provider blocked embedded playback or your browser prevented the frame from loading. Switch servers or open the approved player in a new tab.',
+      unreachableBody: 'The selected embed server is currently unreachable. Please switch to the backup server or try again.',
+      openExternal: 'Open Approved Player',
+      switchServer: 'Switch to',
+      troubleshootAction: 'Player blank or blocked?',
+      authorizedNotice: 'Playback is provided through an authorized external embed URL. Availability depends on the external provider.',
+      activeLabel: 'Active server',
     },
   },
 };

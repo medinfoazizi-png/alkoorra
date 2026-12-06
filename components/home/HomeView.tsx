@@ -125,6 +125,7 @@ export function HomeView({
                 <Link
                   key={league.slug}
                   href={`/standings?league=${league.slug}`}
+                  prefetch={false}
                   className="flex items-center justify-between px-4 py-2.5 text-sm hover:bg-[#F5F5F5]/60 dark:hover:bg-[#242424] transition-colors"
                 >
                   <span className="font-semibold text-[#1A1A1A] dark:text-slate-200">

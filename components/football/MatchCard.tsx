@@ -54,6 +54,7 @@ export function MatchCard({
         {/* Main 3-Column Matchup Link: [Home Team + Home Score] - [Away Score + Away Team] */}
         <Link
           href={`/matches/${match.id}`}
+          prefetch={false}
           className="flex-1 min-w-0 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-4"
         >
           {/* Home Block (Right in RTL, Left in LTR) */}
@@ -165,6 +166,7 @@ export function MatchCard({
       {(match.tvChannels?.length || match.commentator || league) && (
         <Link
           href={`/matches/${match.id}`}
+          prefetch={false}
           className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 border-t border-[#F5F5F5] dark:border-[#262626] px-4 py-2 text-[11px] text-[#6B7280] dark:text-slate-400"
         >
           {match.tvChannels && match.tvChannels.length > 0 && (

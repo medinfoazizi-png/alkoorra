@@ -73,6 +73,7 @@ const quotaState: QuotaState = {
 
 const lastApiErrors: ApiErrorRecord[] = [];
 const todayLeagueCounts = new Map<number, number>();
+let planMaxSeason: number | null = null;
 
 const LEAGUE_ID_TO_SLUG = new Map<number, CompetitionSlug>(
   LEAGUES.map((l) => [l.id, l.slug])
@@ -129,8 +130,34 @@ function extractApiErrors(errors: unknown): string[] {
   return [];
 }
 
+function extractAllowedMaxSeason(errors: string[]): number | null {
+  for (const err of errors) {
+    const rangeMatch = err.match(/from\s+(\d{4})\s+to\s+(\d{4})/i);
+    if (rangeMatch) {
+      const maxYear = Number.parseInt(rangeMatch[2], 10);
+      if (maxYear >= 2000 && maxYear <= 2100) return maxYear;
+    }
+    const singleMatch = err.match(/try\s+(?:season\s+)?(\d{4})/i);
+    if (singleMatch) {
+      const year = Number.parseInt(singleMatch[1], 10);
+      if (year >= 2000 && year <= 2100) return year;
+    }
+  }
+  return null;
+}
+
+function indexMatchesInCache(
+  matches: Match[],
+  ttlMs: number,
+  source: CacheEntry<Match>['source']
+) {
+  for (const m of matches) {
+    setCached(`match:${m.id}`, m, ttlMs, source);
+  }
+}
+
 function recordApiError(entry: ApiErrorRecord) {
-  console.error('[API-Football Error]', {
+  console.warn('[API-Football Fallback]', {
     endpoint: entry.endpoint,
     httpStatus: entry.httpStatus,
     results: entry.results,
@@ -363,16 +390,19 @@ export async function getCurrentSeason(leagueId: number): Promise<{
   source: 'api-football' | 'fallback';
   error?: string;
 }> {
+  const clampSeason = (year: number) =>
+    planMaxSeason !== null ? Math.min(year, planMaxSeason) : year;
+
   const cached = seasonCache.get(leagueId);
   if (cached && Date.now() <= cached.expiresAt) {
-    return { season: cached.season, source: 'api-football' };
+    return { season: clampSeason(cached.season), source: 'api-football' };
   }
 
   const fallbackLeague = LEAGUES.find((l) => l.id === leagueId);
-  const fallbackSeason = fallbackLeague?.season ?? new Date().getUTCFullYear();
+  const fallbackSeason = clampSeason(fallbackLeague?.season ?? new Date().getUTCFullYear());
 
-  if (!process.env.API_FOOTBALL_KEY) {
-    return { season: cached?.season ?? fallbackSeason, source: 'fallback' };
+  if (!process.env.API_FOOTBALL_KEY || isQuotaExhaustedOrLow()) {
+    return { season: clampSeason(cached?.season ?? fallbackSeason), source: 'fallback' };
   }
 
   const res = await callApiFootball<
@@ -385,20 +415,26 @@ export async function getCurrentSeason(leagueId: number): Promise<{
     const seasons = res.response[0].seasons || [];
     const current = seasons.find((s) => s.current) || seasons[0];
     if (current?.year) {
+      const resolved = clampSeason(current.year);
       seasonCache.set(leagueId, {
-        season: current.year,
+        season: resolved,
         expiresAt: Date.now() + FOOTBALL_CONFIG.CACHE_TTL.SEASON_MS,
         updatedAt: new Date().toISOString(),
       });
-      return { season: current.year, source: 'api-football' };
+      return { season: resolved, source: 'api-football' };
     }
+  }
+
+  const allowedMax = extractAllowedMaxSeason(res.errors);
+  if (allowedMax !== null) {
+    planMaxSeason = planMaxSeason !== null ? Math.min(planMaxSeason, allowedMax) : allowedMax;
   }
 
   // Fallback to previous cached season if available, else league fallback
   if (cached) {
-    return { season: cached.season, source: 'fallback', error: res.errorMessage };
+    return { season: clampSeason(cached.season), source: 'fallback', error: res.errorMessage };
   }
-  return { season: fallbackSeason, source: 'fallback', error: res.errorMessage };
+  return { season: clampSeason(fallbackSeason), source: 'fallback', error: res.errorMessage };
 }
 
 /**
@@ -441,6 +477,11 @@ export async function getMatchesByDate(dateInput?: string): Promise<{
       if (mapped.length > 0) {
         setCached(
           cacheKey,
+          mapped,
+          FOOTBALL_CONFIG.CACHE_TTL.FIXTURES_BY_DATE_MS,
+          'api-football'
+        );
+        indexMatchesInCache(
           mapped,
           FOOTBALL_CONFIG.CACHE_TTL.FIXTURES_BY_DATE_MS,
           'api-football'
@@ -496,6 +537,7 @@ export async function getMatchesByDate(dateInput?: string): Promise<{
     // No stale API cache available yet -> fall back to demo schedule with error notice
     const demo = generateMatchesForDate(date);
     setCached(cacheKey, demo, FOOTBALL_CONFIG.CACHE_TTL.FIXTURES_BY_DATE_MS, 'demo');
+    indexMatchesInCache(demo, FOOTBALL_CONFIG.CACHE_TTL.FIXTURES_BY_DATE_MS, 'demo');
     return {
       date,
       matches: demo,
@@ -509,6 +551,7 @@ export async function getMatchesByDate(dateInput?: string): Promise<{
 
   const demo = generateMatchesForDate(date);
   setCached(cacheKey, demo, FOOTBALL_CONFIG.CACHE_TTL.FIXTURES_BY_DATE_MS, 'demo');
+  indexMatchesInCache(demo, FOOTBALL_CONFIG.CACHE_TTL.FIXTURES_BY_DATE_MS, 'demo');
   if (date === getRiyadhDateString()) {
     todayLeagueCounts.clear();
     for (const m of demo) {
@@ -673,6 +716,24 @@ export async function getMatchById(id: string): Promise<Match | null> {
   const cached = getCached<Match>(cacheKey);
   if (cached) return cached.data;
 
+  // Check any already-cached fixtures lists (fresh or stale) before making external API calls
+  for (const [key, entry] of freshCache.entries()) {
+    if (!key.startsWith('fixtures:')) continue;
+    const found = (entry.data as Match[]).find((m) => m.id === id);
+    if (found) {
+      setCached(cacheKey, found, FOOTBALL_CONFIG.CACHE_TTL.LIVE_MS, entry.source);
+      return found;
+    }
+  }
+  for (const [key, entry] of staleCache.entries()) {
+    if (!key.startsWith('fixtures:')) continue;
+    const found = (entry.data as Match[]).find((m) => m.id === id);
+    if (found) {
+      setCached(cacheKey, found, FOOTBALL_CONFIG.CACHE_TTL.LIVE_MS, 'cache');
+      return found;
+    }
+  }
+
   const today = getRiyadhDateString();
   const candidateDates = [today, shiftRiyadhDate(today, -1), shiftRiyadhDate(today, 1)];
 
@@ -681,7 +742,33 @@ export async function getMatchById(id: string): Promise<Match | null> {
     candidateDates.unshift(dateMatch[1]);
   }
 
+  // First try today's fixtures (usually already warmed from home page)
+  const todayResult = await getMatchesByDate(today);
+  const foundToday = todayResult.matches.find((m) => m.id === id);
+  if (foundToday) {
+    setCached(cacheKey, foundToday, FOOTBALL_CONFIG.CACHE_TTL.LIVE_MS, todayResult.source);
+    return foundToday;
+  }
+
+  // Direct targeted lookup for API-Football fixture IDs (1 request instead of scanning multiple days)
+  const afMatch = id.match(/^af-(\d+)$/);
+  if (afMatch && process.env.API_FOOTBALL_KEY && !isQuotaExhaustedOrLow()) {
+    const apiRes = await callApiFootball<ApiFootballFixtureItem[]>(
+      `/fixtures?id=${encodeURIComponent(afMatch[1])}&timezone=${encodeURIComponent(
+        FOOTBALL_CONFIG.TIMEZONE
+      )}`
+    );
+    if (apiRes.ok && Array.isArray(apiRes.response)) {
+      const mapped = mapApiFootballFixtures(apiRes.response);
+      if (mapped[0]) {
+        setCached(cacheKey, mapped[0], FOOTBALL_CONFIG.CACHE_TTL.LIVE_MS, 'api-football');
+        return mapped[0];
+      }
+    }
+  }
+
   for (const d of candidateDates) {
+    if (d === today) continue;
     const { matches, source } = await getMatchesByDate(d);
     const found = matches.find((m) => m.id === id);
     if (found) {
@@ -689,7 +776,9 @@ export async function getMatchById(id: string): Promise<Match | null> {
       return found;
     }
   }
-  return null;
+
+  const staleMatch = getStaleCached<Match>(cacheKey);
+  return staleMatch ? staleMatch.data : null;
 }
 
 interface ApiFootballStandingEntry {
@@ -750,10 +839,10 @@ export async function getLeagueStandings(leagueSlug: CompetitionSlug): Promise<{
 
   const today = getRiyadhDateString();
   const seasonResult = await getCurrentSeason(baseLeague.id);
-  const season = seasonResult.season;
+  let season = planMaxSeason !== null ? Math.min(seasonResult.season, planMaxSeason) : seasonResult.season;
 
   if (process.env.API_FOOTBALL_KEY && !isQuotaExhaustedOrLow()) {
-    const apiRes = await callApiFootball<
+    let apiRes = await callApiFootball<
       Array<{
         league: {
           season: number;
@@ -761,6 +850,27 @@ export async function getLeagueStandings(leagueSlug: CompetitionSlug): Promise<{
         };
       }>
     >(`/standings?league=${encodeURIComponent(String(baseLeague.id))}&season=${encodeURIComponent(String(season))}`);
+
+    if (!apiRes.ok) {
+      const allowedMax = extractAllowedMaxSeason(apiRes.errors);
+      if (allowedMax !== null && allowedMax < season && !isQuotaExhaustedOrLow()) {
+        planMaxSeason = planMaxSeason !== null ? Math.min(planMaxSeason, allowedMax) : allowedMax;
+        season = planMaxSeason;
+        seasonCache.set(baseLeague.id, {
+          season,
+          expiresAt: Date.now() + FOOTBALL_CONFIG.CACHE_TTL.SEASON_MS,
+          updatedAt: new Date().toISOString(),
+        });
+        apiRes = await callApiFootball<
+          Array<{
+            league: {
+              season: number;
+              standings: ApiFootballStandingEntry[][];
+            };
+          }>
+        >(`/standings?league=${encodeURIComponent(String(baseLeague.id))}&season=${encodeURIComponent(String(season))}`);
+      }
+    }
 
     if (apiRes.ok && Array.isArray(apiRes.response) && apiRes.response.length > 0) {
       const table = apiRes.response[0].league.standings?.[0] || [];
@@ -866,6 +976,9 @@ export async function getLeagueStandings(leagueSlug: CompetitionSlug): Promise<{
       topScorers: MOCK_TOP_SCORERS[baseLeague.slug] || [],
       fixtures: fallbackFixtures,
     };
+
+    // Short cooldown cache so repeated navigations/prefetches don't re-hit blocked endpoints
+    setCached(cacheKey, demoPayload, FOOTBALL_CONFIG.CACHE_TTL.LIVE_MS, 'demo');
 
     return {
       league: { ...baseLeague, season },

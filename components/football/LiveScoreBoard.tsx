@@ -359,6 +359,7 @@ export function LiveScoreBoard({
                   <div className="flex items-center justify-between rounded-xl border border-[#E5E7EB] dark:border-[#2E2E2E] bg-white dark:bg-[#1C1C1C] px-4 py-2.5 shadow-xs">
                     <Link
                       href={`/standings?league=${league.slug}`}
+                      prefetch={false}
                       className="flex items-center gap-2.5 text-sm font-extrabold text-[#1A1A1A] dark:text-white hover:text-[#931800] dark:hover:text-[#ff6b4a] transition-colors"
                     >
                       <span
@@ -375,6 +376,7 @@ export function LiveScoreBoard({
 
                     <Link
                       href={`/standings?league=${league.slug}`}
+                      prefetch={false}
                       className="inline-flex items-center gap-1 text-xs font-bold text-[#931800] dark:text-[#ff6b4a] hover:underline whitespace-nowrap"
                     >
                       <span>{dict.nav.standings}</span>

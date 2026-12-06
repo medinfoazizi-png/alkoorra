@@ -1,0 +1,51 @@
+name: OpenNext Cloudflare Build Test
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Verify repository root and config files
+        run: |
+          test -f open-next.config.ts
+          test -f wrangler.jsonc
+          test -f package.json
+          test -f bun.lock
+
+      - name: Install dependencies with Bun lockfile
+        run: bun install --frozen-lockfile
+
+      - name: Build with OpenNext Cloudflare
+        env:
+          NODE_ENV: production
+        run: npx @opennextjs/cloudflare build
+
+      - name: Verify OpenNext build output
+        run: |
+          test -f .open-next/worker.js
+          test -f .open-next/.build/open-next.config.edge.mjs
+          test -d .open-next/assets
+          ls -la .open-next .open-next/.build

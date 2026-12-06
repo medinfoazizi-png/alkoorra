@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint .",
     "clean": "next clean",
-    "cf:build": "npx @opennextjs/cloudflare build",
+    "cf:build": "pwd && ls -la && (git ls-files | grep -i open-next || true) && (test -f open-next.config.ts && echo CONFIG_FOUND || echo CONFIG_MISSING) && npx @opennextjs/cloudflare build",
     "cf:deploy": "npx @opennextjs/cloudflare deploy",
     "preview": "npx @opennextjs/cloudflare build && npx @opennextjs/cloudflare preview",
     "deploy": "npx @opennextjs/cloudflare build && npx @opennextjs/cloudflare deploy",

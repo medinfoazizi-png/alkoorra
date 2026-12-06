@@ -1,5 +1,5 @@
-const CACHE_NAME = 'alkoorra-shell-v1';
-const APP_SHELL = ['/', '/standings', '/news', '/pwa-192x192.png', '/pwa-512x512.png'];
+const CACHE_NAME = 'alkoorra-shell-v2';
+const APP_SHELL = ['/', '/standings', '/news', '/watch', '/pwa-192x192.png', '/pwa-512x512.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -23,6 +23,9 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+
+  // Never intercept Next.js internal runtime/chunks (unhashed in dev, HTTP-cached in prod)
+  if (url.pathname.startsWith('/_next/')) return;
 
   // Never cache live score API calls offline-first; always try network first
   if (url.pathname.startsWith('/api/')) {
@@ -49,7 +52,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Stale-while-revalidate for static assets
+  // Stale-while-revalidate for static public assets (icons, manifest, images)
   event.respondWith(
     caches.match(request).then((cached) => {
       const networkFetch = fetch(request)

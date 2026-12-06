@@ -92,9 +92,28 @@ export function AppProvider({
       }
     });
 
-    // Register service worker for PWA / TWA compliance
+    // Register service worker only in production; in development clear stale SW caches
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js').catch(() => undefined);
+      if (process.env.NODE_ENV === 'production') {
+        navigator.serviceWorker.register('/sw.js').catch(() => undefined);
+      } else {
+        navigator.serviceWorker
+          .getRegistrations()
+          .then((regs) => Promise.all(regs.map((r) => r.unregister())))
+          .catch(() => undefined);
+        if ('caches' in window) {
+          caches
+            .keys()
+            .then((keys) =>
+              Promise.all(
+                keys
+                  .filter((k) => k.startsWith('alkoorra-'))
+                  .map((k) => caches.delete(k))
+              )
+            )
+            .catch(() => undefined);
+        }
+      }
     }
 
     return () => window.cancelAnimationFrame(frameId);

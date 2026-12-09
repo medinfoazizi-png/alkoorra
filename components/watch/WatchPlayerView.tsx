@@ -20,6 +20,7 @@ type EmbedState = 'loading' | 'ready' | 'blocked' | 'unreachable';
 interface WatchStatusResponse {
   ok: boolean;
   embeddable: boolean;
+  status?: number;
   reason?: 'ok' | 'blocked_by_provider' | 'unreachable' | 'probe_skipped' | 'invalid_server';
 }
 
@@ -28,6 +29,8 @@ export function WatchPlayerView({ servers }: { servers: WatchServer[] }) {
   const [selectedId, setSelectedId] = useState<WatchServerId>('1');
   const [reloadNonce, setReloadNonce] = useState(0);
   const [embedState, setEmbedState] = useState<EmbedState>('loading');
+  const [canRenderIframe, setCanRenderIframe] = useState(false);
+  const [probeStatus, setProbeStatus] = useState<number | null>(null);
 
   const activeServer = servers.find((s) => s.id === selectedId) ?? servers[0];
   const alternateServer = servers.find((s) => s.id !== activeServer.id) ?? servers[0];
@@ -41,9 +44,12 @@ export function WatchPlayerView({ servers }: { servers: WatchServer[] }) {
 
     const rafId = window.requestAnimationFrame(() => {
       setEmbedState('loading');
+      setCanRenderIframe(false);
+      setProbeStatus(null);
     });
 
     timeoutId = window.setTimeout(() => {
+      setCanRenderIframe(false);
       setEmbedState((prev) => (prev === 'loading' ? 'blocked' : prev));
     }, 12000);
 
@@ -54,13 +60,22 @@ export function WatchPlayerView({ servers }: { servers: WatchServer[] }) {
       .then((res) => res.json() as Promise<WatchStatusResponse>)
       .then((data) => {
         if (controller.signal.aborted) return;
+        if (typeof data.status === 'number') {
+          setProbeStatus(data.status);
+        }
         if (!data.embeddable) {
           if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+          setCanRenderIframe(false);
           setEmbedState(data.reason === 'unreachable' ? 'unreachable' : 'blocked');
+          return;
         }
+        setCanRenderIframe(true);
       })
       .catch(() => {
-        // Ignore abort/network errors from probe and let iframe events determine status.
+        if (controller.signal.aborted) return;
+        // If the status endpoint itself fails on the client, still attempt iframe load
+        // while the 12s timeout guards against blank/hanging frames.
+        setCanRenderIframe(true);
       });
 
     return () => {
@@ -88,6 +103,7 @@ export function WatchPlayerView({ servers }: { servers: WatchServer[] }) {
   };
 
   const handleIframeError = () => {
+    setCanRenderIframe(false);
     setEmbedState('blocked');
   };
 
@@ -163,7 +179,7 @@ export function WatchPlayerView({ servers }: { servers: WatchServer[] }) {
 
         {/* Responsive 16:9 Player Stage */}
         <div className="relative w-full aspect-video bg-[#0B0C10]">
-          {!isFallbackVisible && (
+          {canRenderIframe && !isFallbackVisible && (
             <iframe
               key={`${activeServer.id}-${reloadNonce}`}
               src={activeServer.url}
@@ -179,7 +195,7 @@ export function WatchPlayerView({ servers }: { servers: WatchServer[] }) {
           )}
 
           {embedState === 'loading' && (
-            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#0B0C10]/85 px-4 text-center text-white">
+            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#0B0C10]/90 px-4 text-center text-white">
               <Loader2 className="h-7 w-7 animate-spin text-[#ff6b4a]" />
               <p className="text-sm font-semibold text-slate-200">{dict.watch.loading}</p>
             </div>
@@ -203,6 +219,11 @@ export function WatchPlayerView({ servers }: { servers: WatchServer[] }) {
                       ? dict.watch.unreachableBody
                       : dict.watch.blockedBody}
                   </p>
+                  {probeStatus !== null && probeStatus >= 400 && (
+                    <p dir="ltr" className="font-mono-nums text-xs text-slate-400">
+                      HTTP {probeStatus}
+                    </p>
+                  )}
                 </div>
 
                 <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">

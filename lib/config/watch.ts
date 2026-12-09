@@ -148,3 +148,89 @@ export function getWatchServerById(id: string | null | undefined): WatchServer |
   }
   return getWatchServers().find((server) => server.id === id) ?? null;
 }
+
+export interface WatchEmbedProbeResult {
+  embeddable: boolean;
+  reason: 'ok' | 'blocked_by_provider' | 'unreachable';
+  status: number;
+}
+
+export function isFramingBlockedByHeaders(
+  headers: Headers,
+  requestOrigin?: string | null,
+): boolean {
+  const xFrameOptions = headers.get('x-frame-options')?.toLowerCase().trim() || '';
+  if (
+    xFrameOptions.includes('deny') ||
+    xFrameOptions.includes('sameorigin') ||
+    xFrameOptions.includes('allow-from')
+  ) {
+    return true;
+  }
+
+  const csp = headers.get('content-security-policy') || '';
+  const frameAncestorsMatch = /frame-ancestors\s+([^;]+)/i.exec(csp);
+  if (frameAncestorsMatch) {
+    const sources = frameAncestorsMatch[1]
+      .trim()
+      .toLowerCase()
+      .split(/\s+/)
+      .filter(Boolean);
+
+    if (sources.length === 0 || sources.includes("'none'")) {
+      return true;
+    }
+
+    const allowsWildcard = sources.includes('*') || sources.includes('https:');
+    if (allowsWildcard) {
+      return false;
+    }
+
+    const normalizedOrigin = requestOrigin?.toLowerCase().replace(/\/$/, '') || '';
+    const allowsRequestOrigin =
+      Boolean(normalizedOrigin) &&
+      sources.some((src) => src.replace(/\/$/, '') === normalizedOrigin);
+
+    if (!allowsRequestOrigin) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+export function evaluateWatchEmbedResponse(
+  status: number,
+  headers: Headers,
+  requestOrigin?: string | null,
+): WatchEmbedProbeResult {
+  if (isFramingBlockedByHeaders(headers, requestOrigin)) {
+    return {
+      embeddable: false,
+      reason: 'blocked_by_provider',
+      status,
+    };
+  }
+
+  if (status === 401 || status === 403 || status === 451) {
+    return {
+      embeddable: false,
+      reason: 'blocked_by_provider',
+      status,
+    };
+  }
+
+  if (status >= 400) {
+    return {
+      embeddable: false,
+      reason: 'unreachable',
+      status,
+    };
+  }
+
+  return {
+    embeddable: true,
+    reason: 'ok',
+    status,
+  };
+}

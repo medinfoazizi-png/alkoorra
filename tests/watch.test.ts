@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'bun:test';
 import {
   DEFAULT_WATCH_SERVER_URLS,
+  evaluateWatchEmbedResponse,
   getWatchServers,
+  isFramingBlockedByHeaders,
   sanitizeApprovedEmbedUrl,
 } from '../lib/config/watch';
 import { dictionaries } from '../lib/i18n/dictionaries';
@@ -32,6 +34,43 @@ describe('Watch player configuration', () => {
         ['1.shootinggames1.com', 'partner.example.com'],
       ),
     ).toBe('https://partner.example.com/player/1');
+  });
+
+  it('detects 403/401/404+, X-Frame-Options, and CSP frame-ancestors restrictions', () => {
+    expect(evaluateWatchEmbedResponse(403, new Headers())).toEqual({
+      embeddable: false,
+      reason: 'blocked_by_provider',
+      status: 403,
+    });
+    expect(evaluateWatchEmbedResponse(404, new Headers())).toEqual({
+      embeddable: false,
+      reason: 'unreachable',
+      status: 404,
+    });
+    expect(
+      isFramingBlockedByHeaders(new Headers({ 'x-frame-options': 'SAMEORIGIN' })),
+    ).toBe(true);
+    expect(
+      isFramingBlockedByHeaders(
+        new Headers({ 'content-security-policy': "frame-ancestors 'none'" }),
+      ),
+    ).toBe(true);
+    expect(
+      isFramingBlockedByHeaders(
+        new Headers({ 'content-security-policy': 'frame-ancestors https://other.example' }),
+        'https://alkoorra.com',
+      ),
+    ).toBe(true);
+    expect(
+      evaluateWatchEmbedResponse(
+        200,
+        new Headers({ 'content-security-policy': 'frame-ancestors *' }),
+      ),
+    ).toEqual({
+      embeddable: true,
+      reason: 'ok',
+      status: 200,
+    });
   });
 
   it('uses مشاهدة المباريات as Arabic title and contains no Arabic-Indic digits', () => {

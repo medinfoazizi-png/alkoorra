@@ -61,7 +61,7 @@ export default async function StandingsPage({
       ? (rawSlug as CompetitionSlug)
       : 'botola-pro';
 
-  const { league, standings, topScorers, fixtures, delayed, error } =
+  const { league, standings, topScorers, fixtures, delayed, unavailable, error, sectionStatus } =
     await getLeagueStandings(selectedSlug);
 
   return (
@@ -74,7 +74,9 @@ export default async function StandingsPage({
         initialScorers={topScorers}
         initialFixtures={fixtures}
         initialDelayed={delayed}
+        initialUnavailable={unavailable}
         initialError={error ?? null}
+        initialSectionStatus={sectionStatus}
       />
       <AdSlot variant="footer" />
     </div>

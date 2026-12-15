@@ -46,12 +46,14 @@ export function LiveScoreBoard({
   initialDate,
   initialMatches,
   initialDelayed = false,
+  initialUnavailable = false,
   initialError = null,
   leagues,
 }: {
   initialDate: string;
   initialMatches: Match[];
   initialDelayed?: boolean;
+  initialUnavailable?: boolean;
   initialError?: string | null;
   leagues: LeagueInfo[];
 }) {
@@ -59,6 +61,7 @@ export function LiveScoreBoard({
   const [selectedDate, setSelectedDate] = useState(initialDate);
   const [matches, setMatches] = useState<Match[]>(initialMatches);
   const [delayed, setDelayed] = useState(initialDelayed);
+  const [unavailable, setUnavailable] = useState(initialUnavailable);
   const [apiError, setApiError] = useState<string | null>(initialError);
   const [pollingPaused, setPollingPaused] = useState(false);
   const [filter, setFilter] = useState<FilterTab>('all');
@@ -77,6 +80,7 @@ export function LiveScoreBoard({
       const json = (await res.json()) as {
         matches?: Match[];
         delayed?: boolean;
+        unavailable?: boolean;
         error?: string;
         remainingQuota?: number | null;
       };
@@ -84,6 +88,7 @@ export function LiveScoreBoard({
         setMatches(json.matches);
       }
       setDelayed(Boolean(json.delayed));
+      setUnavailable(Boolean(json.unavailable));
       setApiError(json.error ?? null);
       if (
         typeof json.remainingQuota === 'number' &&
@@ -108,6 +113,7 @@ export function LiveScoreBoard({
       const json = (await res.json()) as {
         matches?: Match[];
         delayed?: boolean;
+        unavailable?: boolean;
         pollingPaused?: boolean;
         error?: string;
       };
@@ -116,9 +122,10 @@ export function LiveScoreBoard({
         setPollingPaused(true);
       }
       setDelayed(Boolean(json.delayed));
+      setUnavailable(Boolean(json.unavailable));
       if (json.error) {
         setApiError(json.error);
-      } else if (!json.delayed) {
+      } else if (!json.delayed && !json.unavailable) {
         setApiError(null);
       }
 
@@ -296,8 +303,8 @@ export function LiveScoreBoard({
         </div>
       </div>
 
-      {/* Delayed / API Error Notice Banner */}
-      {(delayed || apiError || pollingPaused) && (
+      {/* Delayed / Unavailable / API Error Notice Banner */}
+      {(delayed || unavailable || apiError || pollingPaused) && (
         <div
           role="status"
           className="flex items-start gap-2.5 rounded-xl border border-amber-300 dark:border-amber-800/70 bg-amber-50 dark:bg-amber-950/30 px-4 py-2.5 text-xs text-amber-900 dark:text-amber-200"
@@ -305,7 +312,11 @@ export function LiveScoreBoard({
           <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400 mt-0.5" />
           <div className="space-y-0.5">
             <p className="font-semibold">
-              {pollingPaused ? dict.matches.pollingPausedNote : dict.matches.dataDelayedNotice}
+              {pollingPaused
+                ? dict.matches.pollingPausedNote
+                : unavailable
+                  ? dict.matches.unavailableNotice
+                  : dict.matches.dataDelayedNotice}
             </p>
             {apiError && (
               <p className="text-[11px] opacity-85">{apiError}</p>
@@ -344,9 +355,9 @@ export function LiveScoreBoard({
           {groupedByLeague.length === 0 ? (
             <div className="rounded-xl border border-[#E5E7EB] dark:border-[#2E2E2E] bg-white dark:bg-[#1C1C1C] p-8 text-center space-y-2 shadow-xs">
               <p className="text-sm font-bold text-[#1A1A1A] dark:text-white">
-                {dict.matches.noMatches}
+                {unavailable ? dict.matches.unavailableNotice : dict.matches.noMatches}
               </p>
-              {filter === 'favorites' && (
+              {filter === 'favorites' && !unavailable && (
                 <p className="text-xs text-[#6B7280] dark:text-slate-400">
                   {dict.matches.noFavoritesHint}
                 </p>

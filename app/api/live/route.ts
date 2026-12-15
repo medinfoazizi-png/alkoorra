@@ -9,7 +9,7 @@ export async function GET() {
   return NextResponse.json(data, {
     headers: {
       'Cache-Control':
-        data.delayed || data.error || data.pollingPaused
+        data.delayed || data.unavailable || data.error || data.pollingPaused
           ? 'no-store'
           : `public, s-maxage=${maxAgeSeconds}, stale-while-revalidate=30`,
     },

@@ -35,6 +35,12 @@ const TEAM_NAME_AR_ENTRIES: Array<[string, string]> = [
   ['leganes', 'ليغانيس'],
   ['valladolid', 'بلد الوليد'],
   ['real valladolid', 'بلد الوليد'],
+  ['elche', 'إلتشي'],
+  ['levante', 'ليفانتي'],
+  ['real oviedo', 'ريال أوفييدو'],
+  ['almeria', 'ألميريا'],
+  ['cadiz', 'قادش'],
+  ['granada', 'غرناطة'],
 
   // Premier League
   ['liverpool', 'ليفربول'],
@@ -68,6 +74,12 @@ const TEAM_NAME_AR_ENTRIES: Array<[string, string]> = [
   ['ipswich town', 'إيبسويتش تاون'],
   ['leeds', 'ليدز يونايتد'],
   ['leeds united', 'ليدز يونايتد'],
+  ['hull city', 'هال سيتي'],
+  ['sunderland', 'سندرلاند'],
+  ['burnley', 'بيرنلي'],
+  ['sheffield united', 'شيفيلد يونايتد'],
+  ['luton town', 'لوتون تاون'],
+  ['coventry city', 'كوفنتري سيتي'],
 
   // Serie A
   ['inter', 'إنتر ميلان'],
@@ -96,6 +108,9 @@ const TEAM_NAME_AR_ENTRIES: Array<[string, string]> = [
   ['lecce', 'ليتشي'],
   ['monza', 'مونزا'],
   ['venezia', 'فينيزيا'],
+  ['pisa', 'بيزا'],
+  ['sassuolo', 'ساسولو'],
+  ['cremonese', 'كريمونيزي'],
 
   // Bundesliga
   ['bayern munich', 'بايرن ميونخ'],
@@ -190,6 +205,12 @@ const TEAM_NAME_AR_ENTRIES: Array<[string, string]> = [
   ['codm meknes', 'النادي المكناسي'],
   ['moghreb tetouan', 'المغرب التطواني'],
   ['ma tetouan', 'المغرب التطواني'],
+  ['kawkab marrakech', 'الكوكب المراكشي'],
+  ['olympique dcheira', 'أولمبيك الدشيرة'],
+  ['union touarga', 'اتحاد تواركة'],
+  ['renaissance zemamra', 'نهضة الزمامرة'],
+  ['chabab mohammedia', 'شباب المحمدية'],
+  ['olympic khouribga', 'أولمبيك خريبكة'],
   ['al ahly', 'الأهلي'],
   ['al-ahly', 'الأهلي'],
   ['al ahly sc', 'الأهلي'],
@@ -298,4 +319,30 @@ export function getTeamDisplayName(
     return translateTeamName(localized, 'ar');
   }
   return localized;
+}
+
+function normalizeArabicSearch(text: string): string {
+  return text
+    .replace(/[\u064B-\u065F\u0670]/g, '')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function resolveEnglishSearchFromArabic(query: string): string | null {
+  const trimmed = query.trim();
+  if (!trimmed || !/[\u0600-\u06FF]/.test(trimmed)) return null;
+
+  const normQuery = normalizeArabicSearch(trimmed);
+  for (const [enName, arName] of TEAM_NAME_AR_ENTRIES) {
+    const normAr = normalizeArabicSearch(arName);
+    if (normAr === normQuery || normAr.includes(normQuery) || normQuery.includes(normAr)) {
+      if (enName.length >= 3) {
+        return enName;
+      }
+    }
+  }
+  return null;
 }

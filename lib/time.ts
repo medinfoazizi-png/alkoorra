@@ -139,7 +139,7 @@ export function isMatchInLiveWindow(
   nowMs: number = Date.now()
 ): boolean {
   if (match.status === 'LIVE') return true;
-  if (match.status === 'FINISHED') return false;
+  if (match.status === 'FINISHED' || match.status === 'POSTPONED') return false;
 
   const kickoffMs = Date.parse(match.kickoffIso);
   if (Number.isNaN(kickoffMs)) return false;

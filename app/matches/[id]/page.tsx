@@ -83,8 +83,10 @@ export default async function MatchDetailPage({
     name: `${homeName} vs ${awayName}`,
     startDate: toRiyadhIsoWithOffset(match.kickoffIso),
     eventStatus:
-      match.status === 'FINISHED'
-        ? 'https://schema.org/EventScheduled'
+      match.status === 'POSTPONED'
+        ? match.statusCode === 'CANC' || match.statusCode === 'ABD'
+          ? 'https://schema.org/EventCancelled'
+          : 'https://schema.org/EventPostponed'
         : 'https://schema.org/EventScheduled',
     location: match.venue
       ? {

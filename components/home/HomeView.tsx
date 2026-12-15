@@ -15,6 +15,7 @@ export function HomeView({
   initialDate,
   initialMatches,
   initialDelayed = false,
+  initialUnavailable = false,
   initialError = null,
   leagues,
   articles,
@@ -22,6 +23,7 @@ export function HomeView({
   initialDate: string;
   initialMatches: Match[];
   initialDelayed?: boolean;
+  initialUnavailable?: boolean;
   initialError?: string | null;
   leagues: LeagueInfo[];
   articles: Article[];
@@ -61,6 +63,7 @@ export function HomeView({
             initialDate={initialDate}
             initialMatches={initialMatches}
             initialDelayed={initialDelayed}
+            initialUnavailable={initialUnavailable}
             initialError={initialError}
             leagues={leagues}
           />

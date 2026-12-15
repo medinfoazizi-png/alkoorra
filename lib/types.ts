@@ -6,7 +6,8 @@ export type LocalizedString = {
   en: string;
 };
 
-export type MatchStatus = 'LIVE' | 'FINISHED' | 'UPCOMING';
+export type MatchStatus = 'LIVE' | 'FINISHED' | 'POSTPONED' | 'UPCOMING';
+export type DataSource = 'api-football' | 'cache' | 'unavailable';
 
 export type CompetitionSlug =
   | 'botola-pro'
@@ -26,7 +27,8 @@ export interface LeagueInfo {
   slug: CompetitionSlug;
   name: LocalizedString;
   country: LocalizedString;
-  season: number;
+  season: number | null;
+  availableSeasons?: number[];
   accentColor: string;
   priority: number;
   footballDataCode?: string;
@@ -93,6 +95,8 @@ export interface Match {
   kickoffIso: string;
   kickoffTime: string; // HH:mm
   status: MatchStatus;
+  statusCode?: string;
+  season?: number;
   minute?: number | null;
   venue?: LocalizedString;
   referee?: string;
@@ -187,6 +191,8 @@ export interface SearchResults {
 
 export interface ApiErrorRecord {
   endpoint: string;
+  leagueId?: number | null;
+  season?: number | null;
   timestamp: string;
   httpStatus: number | null;
   errors: string[];
@@ -194,9 +200,18 @@ export interface ApiErrorRecord {
   message: string;
 }
 
+export interface SectionStatus {
+  ok: boolean;
+  unavailable: boolean;
+  source: DataSource;
+  error?: string;
+  updatedAt: string;
+}
+
 export interface DataFeedMeta {
-  source: 'api-football' | 'cache' | 'demo';
+  source: DataSource;
   delayed: boolean;
+  unavailable?: boolean;
   error?: string;
   remainingQuota?: number | null;
   updatedAt: string;

@@ -186,7 +186,9 @@ export function SearchModal() {
                       {tLoc(player.name, locale)}
                     </span>
                     <span className="text-xs text-[#6B7280] dark:text-slate-400">
-                      {dict.teams.position[player.position]} · #{formatNumber(player.number, locale)}
+                      {player.number > 0
+                        ? `${dict.teams.position[player.position]} · #${formatNumber(player.number, locale)}`
+                        : dict.teams.position[player.position]}
                     </span>
                   </Link>
                 ))}

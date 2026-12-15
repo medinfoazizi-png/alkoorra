@@ -23,6 +23,13 @@ export function MatchCard({
 
   const isLive = match.status === 'LIVE';
   const isFinished = match.status === 'FINISHED';
+  const isPostponed = match.status === 'POSTPONED';
+  const postponedLabel =
+    match.statusCode === 'CANC' || match.statusCode === 'ABD'
+      ? dict.matches.cancelled
+      : match.statusCode === 'SUSP' || match.statusCode === 'INT'
+        ? dict.matches.suspended
+        : dict.matches.postponed;
   const homeFav = isFavorite(match.homeTeam.id);
   const awayFav = isFavorite(match.awayTeam.id);
   const anyFav = homeFav || awayFav;
@@ -95,6 +102,10 @@ export function MatchCard({
             ) : isFinished ? (
               <span className="text-[11px] font-bold text-[#374151] dark:text-slate-400">
                 {dict.matches.finished}
+              </span>
+            ) : isPostponed ? (
+              <span className="text-[11px] font-bold text-amber-700 dark:text-amber-400">
+                {postponedLabel}
               </span>
             ) : (
               <span className="text-[11px] font-semibold text-[#6B7280] dark:text-slate-400">

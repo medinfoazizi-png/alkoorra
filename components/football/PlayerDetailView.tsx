@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { AlertTriangle } from 'lucide-react';
 import type { Match, PlayerProfile, TeamSummary } from '@/lib/types';
 import { useApp } from '@/components/providers/AppProvider';
 import { tLoc } from '@/lib/utils';
@@ -14,10 +15,14 @@ export function PlayerDetailView({
   player,
   team,
   recentMatches,
+  delayed = false,
+  rateLimited = false,
 }: {
   player: PlayerProfile;
   team: TeamSummary | null;
   recentMatches: Match[];
+  delayed?: boolean;
+  rateLimited?: boolean;
 }) {
   const { locale, dict } = useApp();
 
@@ -31,20 +36,39 @@ export function PlayerDetailView({
 
   return (
     <div className="space-y-6">
+      {(delayed || rateLimited) && (
+        <div
+          role="status"
+          className="flex items-center gap-2.5 rounded-xl border border-amber-300/70 dark:border-amber-700/50 bg-amber-50 dark:bg-amber-950/30 px-4 py-3 text-xs sm:text-sm font-semibold text-amber-800 dark:text-amber-200"
+        >
+          <AlertTriangle className="h-4 w-4 shrink-0" />
+          <span>{rateLimited ? dict.matches.rateLimitedBody : dict.matches.dataDelayedNotice}</span>
+        </div>
+      )}
+
       <section className="rounded-xl border border-[#E5E7EB] dark:border-[#2E2E2E] bg-white dark:bg-[#1C1C1C] p-6 space-y-5 shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <div className="flex h-16 w-16 items-center justify-center rounded-xl bg-[#931800] text-2xl font-extrabold text-white font-mono-nums shrink-0">
-              {formatNumber(player.number, locale)}
+              {player.number > 0 ? formatNumber(player.number, locale) : '—'}
             </div>
             <div>
               <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1A1A1A] dark:text-white">
                 {tLoc(player.name, locale)}
               </h1>
               <p className="mt-1 text-sm text-[#6B7280] dark:text-slate-400">
-                {dict.teams.position[player.position]} · {tLoc(player.nationality, locale)} ·{' '}
-                {dict.players.age}: {formatNumber(player.age, locale)} · {dict.players.height}:{' '}
-                {formatNumber(player.heightCm, locale)} {locale === 'ar' ? 'سم' : 'cm'}
+                {[
+                  dict.teams.position[player.position],
+                  tLoc(player.nationality, locale) || null,
+                  player.age > 0 ? `${dict.players.age}: ${formatNumber(player.age, locale)}` : null,
+                  player.heightCm > 0
+                    ? `${dict.players.height}: ${formatNumber(player.heightCm, locale)} ${
+                        locale === 'ar' ? 'سم' : 'cm'
+                      }`
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
               </p>
             </div>
           </div>

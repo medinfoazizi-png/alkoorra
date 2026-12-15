@@ -47,10 +47,18 @@ export interface Dictionary {
     favorites: string;
     liveBadge: string;
     finished: string;
+    postponed: string;
+    cancelled: string;
+    suspended: string;
     upcoming: string;
     autoRefreshNote: string;
     dataDelayedNotice: string;
+    unavailableNotice: string;
     pollingPausedNote: string;
+    rateLimitedTitle: string;
+    rateLimitedBody: string;
+    temporarilyUnavailableBody: string;
+    retry: string;
     noMatches: string;
     noFavoritesHint: string;
     followedSection: string;
@@ -99,6 +107,11 @@ export interface Dictionary {
     championsZone: string;
     continentalZone: string;
     relegationZone: string;
+    unavailable: string;
+    scorersUnavailable: string;
+    fixturesUnavailable: string;
+    noScorers: string;
+    seasonUnavailable: string;
   };
   teams: {
     squad: string;
@@ -250,10 +263,18 @@ export const dictionaries: Record<Locale, Dictionary> = {
       favorites: 'المفضلة',
       liveBadge: 'جارية الآن',
       finished: 'انتهت',
+      postponed: 'مؤجلة',
+      cancelled: 'ملغاة',
+      suspended: 'متوقفة',
       upcoming: 'لم تبدأ بعد',
       autoRefreshNote: 'تحديث تلقائي كل 5 دقائق أثناء المباريات المباشرة',
       dataDelayedNotice: 'قد تكون البيانات متأخرة مؤقتاً — يتم عرض آخر بيانات محفوظة.',
+      unavailableNotice: 'بيانات المباريات غير متوفرة حالياً من المزود الرسمي.',
       pollingPausedNote: 'تم إيقاف التحديث المباشر مؤقتاً لحماية الحصة اليومية.',
+      rateLimitedTitle: 'البيانات غير متوفرة مؤقتاً',
+      rateLimitedBody: 'تم تجاوز حد الطلبات المؤقت لدى مزود البيانات الرسمي (HTTP 429). يرجى المحاولة مرة أخرى بعد قليل.',
+      temporarilyUnavailableBody: 'تعذر جلب البيانات من المزود الرسمي حالياً. يرجى المحاولة لاحقاً.',
+      retry: 'إعادة المحاولة',
       noMatches: 'لا توجد مباريات مجدولة في هذا التاريخ ضمن الفلتر المحدد.',
       noFavoritesHint: 'اضغط على أيقونة النجمة بجانب أي فريق لمتابعته وعرض مبارياته أولاً.',
       followedSection: 'مباريات فرقك المفضلة',
@@ -302,6 +323,11 @@ export const dictionaries: Record<Locale, Dictionary> = {
       championsZone: 'المراكز الأربعة الأولى / التأهل القاري',
       continentalZone: 'المسابقات القارية',
       relegationZone: 'منطقة الهبوط',
+      unavailable: 'بيانات الترتيب غير متوفرة حالياً لهذا الموسم من المزود الرسمي.',
+      scorersUnavailable: 'قائمة الهدافين غير متوفرة حالياً لهذا الموسم.',
+      fixturesUnavailable: 'جدول مباريات هذا الموسم غير متوفر حالياً.',
+      noScorers: 'لا توجد بيانات هدافين متاحة لهذه البطولة في الموسم المحدد.',
+      seasonUnavailable: 'الموسم غير متوفر',
     },
     teams: {
       squad: 'قائمة اللاعبين',
@@ -340,7 +366,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
     },
     search: {
       title: 'البحث السريع',
-      emptyPrompt: 'اكتب اسم فريق مثل الرجاء، الوداد، ريال مدريد، أو لاعب مثل أشرف حكيمي.',
+      emptyPrompt: 'اكتب اسم فريق، بطولة مثل الدوري الإنجليزي أو دوري أبطال أوروبا، أو اسم لاعب.',
       noResults: 'لم نعثر على نتائج مطابقة لبحثك.',
       leagues: 'البطولات',
       teams: 'الفرق',
@@ -451,10 +477,18 @@ export const dictionaries: Record<Locale, Dictionary> = {
       favorites: 'Favoris',
       liveBadge: 'LIVE',
       finished: 'Terminé',
+      postponed: 'Reporté',
+      cancelled: 'Annulé',
+      suspended: 'Suspendu',
       upcoming: 'À venir',
       autoRefreshNote: 'Actualisation auto toutes les 5 min pendant les matchs en direct',
       dataDelayedNotice: 'Les données peuvent être retardées — affichage des dernières données en cache.',
+      unavailableNotice: 'Les données des matchs sont actuellement indisponibles auprès du fournisseur officiel.',
       pollingPausedNote: 'Mise à jour en direct temporairement en pause pour préserver le quota.',
+      rateLimitedTitle: 'Données temporairement indisponibles',
+      rateLimitedBody: 'La limite temporaire de requêtes du fournisseur officiel a été atteinte (HTTP 429). Veuillez réessayer dans quelques instants.',
+      temporarilyUnavailableBody: 'Impossible de récupérer les données auprès du fournisseur officiel pour le moment. Veuillez réessayer plus tard.',
+      retry: 'Réessayer',
       noMatches: 'Aucun match prévu pour cette date avec ce filtre.',
       noFavoritesHint: 'Cliquez sur l’étoile à côté d’un club pour suivre ses matchs en priorité.',
       followedSection: 'Vos équipes favorites',
@@ -503,6 +537,11 @@ export const dictionaries: Record<Locale, Dictionary> = {
       championsZone: 'Top 4 / Qualification continentale',
       continentalZone: 'Coupes continentales',
       relegationZone: 'Zone de relégation',
+      unavailable: 'Le classement est actuellement indisponible pour cette saison auprès du fournisseur officiel.',
+      scorersUnavailable: 'Le classement des buteurs est actuellement indisponible pour cette saison.',
+      fixturesUnavailable: 'Le calendrier de cette saison est actuellement indisponible.',
+      noScorers: 'Aucune donnée de buteurs disponible pour cette compétition.',
+      seasonUnavailable: 'Saison indisponible',
     },
     teams: {
       squad: 'Effectif',
@@ -541,7 +580,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
     },
     search: {
       title: 'Recherche rapide',
-      emptyPrompt: 'Tapez un club (Raja, Wydad, Real Madrid) ou un joueur (Hakimi).',
+      emptyPrompt: 'Saisissez le nom d’un club, d’une compétition (Premier League, Liga) ou d’un joueur.',
       noResults: 'Aucun résultat trouvé.',
       leagues: 'Compétitions',
       teams: 'Équipes',
@@ -652,10 +691,18 @@ export const dictionaries: Record<Locale, Dictionary> = {
       favorites: 'Favorites',
       liveBadge: 'LIVE',
       finished: 'Finished',
+      postponed: 'Postponed',
+      cancelled: 'Cancelled',
+      suspended: 'Suspended',
       upcoming: 'Upcoming',
       autoRefreshNote: 'Auto-refreshes every 5 min during live matches',
       dataDelayedNotice: 'Data may be delayed — showing the most recent cached update.',
+      unavailableNotice: 'Match data is currently unavailable from the official data provider.',
       pollingPausedNote: 'Live polling temporarily paused to preserve daily API quota.',
+      rateLimitedTitle: 'Data Temporarily Unavailable',
+      rateLimitedBody: 'The official data provider rate limit was temporarily reached (HTTP 429). Please try again in a moment.',
+      temporarilyUnavailableBody: 'Unable to retrieve data from the official provider right now. Please try again later.',
+      retry: 'Try Again',
       noMatches: 'No matches scheduled on this date for the selected filter.',
       noFavoritesHint: 'Tap the star next to any club to follow it and pin its fixtures at the top.',
       followedSection: 'Your Followed Teams',
@@ -704,6 +751,11 @@ export const dictionaries: Record<Locale, Dictionary> = {
       championsZone: 'Top 4 / Continental Qualification',
       continentalZone: 'Continental Competitions',
       relegationZone: 'Relegation Zone',
+      unavailable: 'Standings are currently unavailable for this season from the official data provider.',
+      scorersUnavailable: 'Top scorers are currently unavailable for this season.',
+      fixturesUnavailable: 'Fixtures for this season are currently unavailable.',
+      noScorers: 'No top scorer data available for this competition in the selected season.',
+      seasonUnavailable: 'Season unavailable',
     },
     teams: {
       squad: 'First-Team Squad',
@@ -742,7 +794,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
     },
     search: {
       title: 'Quick Search',
-      emptyPrompt: 'Type a club (Raja, Wydad, Real Madrid), league, or player (Hakimi).',
+      emptyPrompt: 'Type a club name, competition (Premier League, La Liga), or player name.',
       noResults: 'No matching teams, leagues, players, or articles found.',
       leagues: 'Leagues',
       teams: 'Teams',

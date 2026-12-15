@@ -46,7 +46,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function HomePage() {
   const today = getRiyadhDateString();
-  const [{ matches, delayed, error }, leagues, articles] = await Promise.all([
+  const [{ matches, delayed, unavailable, error }, leagues, articles] = await Promise.all([
     getMatchesByDate(today),
     Promise.resolve(getAllLeagues()),
     Promise.resolve(getAllArticles()),
@@ -74,6 +74,7 @@ export default async function HomePage() {
         initialDate={today}
         initialMatches={matches}
         initialDelayed={delayed}
+        initialUnavailable={unavailable}
         initialError={error ?? null}
         leagues={leagues}
         articles={articles}

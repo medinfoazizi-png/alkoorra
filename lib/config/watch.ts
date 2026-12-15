@@ -13,7 +13,7 @@ export interface WatchServer {
 export const DEFAULT_APPROVED_WATCH_HOST = '1.shootinggames1.com';
 
 export const DEFAULT_WATCH_SERVER_URLS: Record<WatchServerId, string> = {
-  '1': 'https://1.shootinggames1.com/albaplayer/bein-sports-hd-3/?serv=0',
+  '1': 'https://1.shootinggames1.com/albaplayer/bein-sports-hd-3/?serv=3',
   '2': 'https://1.shootinggames1.com/albaplayer/bein-sports-hd-3/?serv=1',
 };
 

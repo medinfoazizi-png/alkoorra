@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { FOOTBALL_CONFIG } from '@/lib/config/football';
 import { getLeagueStandings } from '@/lib/data/football-service';
-import { LEAGUES } from '@/lib/data/mock-football';
+import { LEAGUES } from '@/lib/data/leagues';
 import type { CompetitionSlug } from '@/lib/types';
 
 export async function GET(req: NextRequest) {
@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
   return NextResponse.json(data, {
     headers: {
       'Cache-Control':
-        data.delayed || data.error
+        data.delayed || data.unavailable || data.error
           ? 'no-store'
           : `public, s-maxage=${maxAgeSeconds}, stale-while-revalidate=300`,
     },

@@ -10,7 +10,10 @@ export async function GET(req: NextRequest) {
   const data = await getMatchesByDate(date);
   return NextResponse.json(data, {
     headers: {
-      'Cache-Control': 'public, s-maxage=30, stale-while-revalidate=15',
+      'Cache-Control':
+        data.delayed || data.unavailable || data.error
+          ? 'no-store'
+          : 'public, s-maxage=30, stale-while-revalidate=15',
     },
   });
 }

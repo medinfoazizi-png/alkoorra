@@ -13,7 +13,7 @@ describe('Watch player configuration', () => {
     const servers = getWatchServers();
     expect(servers).toHaveLength(2);
     expect(servers[0].id).toBe('1');
-    expect(servers[0].url).toBe('https://1.shootinggames1.com/albaplayer/bein-sports-hd-3/?serv=0');
+    expect(servers[0].url).toBe('https://1.shootinggames1.com/albaplayer/bein-sports-hd-3/?serv=3');
     expect(servers[1].id).toBe('2');
     expect(servers[1].url.startsWith('https://')).toBe(true);
   });

@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Star } from 'lucide-react';
+import { AlertTriangle, Star } from 'lucide-react';
 import type { Match, PlayerProfile, TeamSummary } from '@/lib/types';
 import { useApp } from '@/components/providers/AppProvider';
 import { tLoc } from '@/lib/utils';
@@ -15,16 +15,30 @@ export function TeamDetailView({
   team,
   squad,
   matches,
+  delayed = false,
+  rateLimited = false,
 }: {
   team: TeamSummary;
   squad: PlayerProfile[];
   matches: Match[];
+  delayed?: boolean;
+  rateLimited?: boolean;
 }) {
   const { locale, dict, isFavorite, toggleFavorite } = useApp();
   const fav = isFavorite(team.id);
 
   return (
     <div className="space-y-6">
+      {(delayed || rateLimited) && (
+        <div
+          role="status"
+          className="flex items-center gap-2.5 rounded-xl border border-amber-300/70 dark:border-amber-700/50 bg-amber-50 dark:bg-amber-950/30 px-4 py-3 text-xs sm:text-sm font-semibold text-amber-800 dark:text-amber-200"
+        >
+          <AlertTriangle className="h-4 w-4 shrink-0" />
+          <span>{rateLimited ? dict.matches.rateLimitedBody : dict.matches.dataDelayedNotice}</span>
+        </div>
+      )}
+
       {/* Team Header */}
       <section className="rounded-xl border border-[#E5E7EB] dark:border-[#2E2E2E] bg-white dark:bg-[#1C1C1C] p-6 shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
@@ -129,19 +143,25 @@ export function TeamDetailView({
                 >
                   <div className="flex items-center gap-3">
                     <span className="font-mono-nums w-7 text-xs font-bold text-[#931800] dark:text-[#ff6b4a]">
-                      #{formatNumber(p.number, locale)}
+                      {p.number > 0 ? `#${formatNumber(p.number, locale)}` : '—'}
                     </span>
                     <div>
                       <p className="text-sm font-bold text-[#1A1A1A] dark:text-slate-100">
                         {tLoc(p.name, locale)}
                       </p>
                       <p className="text-xs text-[#6B7280] dark:text-slate-400">
-                        {dict.teams.position[p.position]} · {tLoc(p.nationality, locale)}
+                        {[dict.teams.position[p.position], tLoc(p.nationality, locale) || null]
+                          .filter(Boolean)
+                          .join(' · ')}
                       </p>
                     </div>
                   </div>
                   <div className="font-mono-nums text-xs text-[#6B7280] dark:text-slate-300">
-                    {formatNumber(p.stats.goals, locale)}G · {formatNumber(p.stats.assists, locale)}A
+                    {p.stats.appearances > 0 || p.stats.goals > 0 || p.stats.assists > 0
+                      ? `${formatNumber(p.stats.goals, locale)}G · ${formatNumber(p.stats.assists, locale)}A`
+                      : p.age > 0
+                        ? `${dict.players.age}: ${formatNumber(p.age, locale)}`
+                        : '—'}
                   </div>
                 </Link>
               ))

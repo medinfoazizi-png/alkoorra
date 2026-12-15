@@ -51,7 +51,7 @@ function PitchFormation({
                 style={{ backgroundColor: teamColor }}
                 className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-white text-xs font-extrabold text-white shadow-sm font-mono-nums"
               >
-                {formatNumber(player.number, locale)}
+                {player.number > 0 ? formatNumber(player.number, locale) : '—'}
               </span>
               <span className="mt-1 rounded bg-black/55 px-1.5 py-0.5 text-[10px] font-semibold text-white line-clamp-1 max-w-full">
                 <bdi>{player.name}</bdi>
@@ -221,6 +221,14 @@ export function MatchDetailView({
             ) : match.status === 'FINISHED' ? (
               <span className="text-xs font-bold text-[#374151] dark:text-slate-400">
                 {dict.matches.finished}
+              </span>
+            ) : match.status === 'POSTPONED' ? (
+              <span className="text-xs font-bold text-amber-700 dark:text-amber-400">
+                {match.statusCode === 'CANC' || match.statusCode === 'ABD'
+                  ? dict.matches.cancelled
+                  : match.statusCode === 'SUSP' || match.statusCode === 'INT'
+                    ? dict.matches.suspended
+                    : dict.matches.postponed}
               </span>
             ) : (
               <span className="text-xs font-semibold text-[#6B7280] dark:text-slate-400">
@@ -443,7 +451,7 @@ export function MatchDetailView({
                         <li key={p.id} className="flex items-center justify-between">
                           <span>
                             <span className="font-mono-nums inline-block w-7 text-xs text-[#6B7280]">
-                              {formatNumber(p.number, locale)}
+                              {p.number > 0 ? formatNumber(p.number, locale) : '—'}
                             </span>
                             {p.name}
                           </span>
@@ -462,7 +470,7 @@ export function MatchDetailView({
                         <li key={p.id} className="flex items-center justify-between">
                           <span>
                             <span className="font-mono-nums inline-block w-7 text-xs text-[#6B7280]">
-                              {formatNumber(p.number, locale)}
+                              {p.number > 0 ? formatNumber(p.number, locale) : '—'}
                             </span>
                             {p.name}
                           </span>

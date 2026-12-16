@@ -17,14 +17,19 @@ import type {
   TopScorer,
 } from '@/lib/types';
 import {
-  compareByRiyadhKickoff,
-  getRiyadhDateString,
-  getRiyadhTime24,
+  compareByMoroccoKickoff,
+  getMoroccoDateString,
+  getMoroccoTime24,
   isMatchInLiveWindow,
-  shiftRiyadhDate,
-  toRiyadhIsoWithOffset,
-  toRiyadhTime,
+  shiftMoroccoDate,
+  toMoroccoIsoWithOffset,
+  toMoroccoTime,
 } from '@/lib/time';
+import {
+  getServerSecretStatus,
+  getServerSecretValue,
+  type ServerSecretStatus,
+} from '@/lib/server/env';
 import { getAllArticles } from './articles';
 import { resolveEnglishSearchFromArabic, translateTeamName } from './team-translations';
 import { LEAGUES } from './leagues';
@@ -395,7 +400,7 @@ async function callApiFootball<T>(
   timestamp: string;
 }> {
   const timestamp = new Date().toISOString();
-  const apiKey = process.env.API_FOOTBALL_KEY;
+  const apiKey = await getServerSecretValue('API_FOOTBALL_KEY');
   if (!apiKey) {
     const errorMessage = 'API_FOOTBALL_KEY is not configured on the server.';
     recordDiagnostic({
@@ -754,7 +759,14 @@ export function mapApiFootballFixtures(
 
     const shortStatus = (item.fixture.status?.short || 'NS').toUpperCase();
     const status = mapApiFootballStatus(shortStatus);
-    const riyadhIso = toRiyadhIsoWithOffset(item.fixture.date);
+    const rawKickoffDate = item.fixture.date;
+    const hasExplicitTimezone =
+      typeof rawKickoffDate === 'string' &&
+      /([Zz]|[+-]\d{2}:?\d{2})$/.test(rawKickoffDate.trim()) &&
+      !Number.isNaN(Date.parse(rawKickoffDate));
+    const kickoffIso = hasExplicitTimezone
+      ? rawKickoffDate
+      : toMoroccoIsoWithOffset(rawKickoffDate);
     const baseLeague = LEAGUES.find((l) => l.id === item.league.id);
     const accent = baseLeague?.accentColor || '#931800';
     const country = baseLeague?.country || { ar: '', fr: '', en: '' };
@@ -763,9 +775,9 @@ export function mapApiFootballFixtures(
       id: `af-${item.fixture.id}`,
       leagueSlug: slug,
       leagueId: item.league.id,
-      date: getRiyadhDateString(riyadhIso),
-      kickoffIso: riyadhIso,
-      kickoffTime: getRiyadhTime24(riyadhIso),
+      date: getMoroccoDateString(kickoffIso),
+      kickoffIso,
+      kickoffTime: getMoroccoTime24(kickoffIso),
       status,
       statusCode: shortStatus,
       season: item.league.season,
@@ -821,7 +833,7 @@ export function mapApiFootballFixtures(
     });
   }
 
-  return mapped.sort(compareByRiyadhKickoff);
+  return mapped.sort(compareByMoroccoKickoff);
 }
 
 /**
@@ -875,8 +887,9 @@ export async function getCurrentSeason(leagueId: number): Promise<{
   }
 
   const stale = edgeSeason.stale;
+  const apiKeyStatus = await getServerSecretStatus('API_FOOTBALL_KEY');
 
-  if (!process.env.API_FOOTBALL_KEY) {
+  if (!apiKeyStatus.configured) {
     const error = 'API_FOOTBALL_KEY is not configured on the server.';
     return {
       season: stale?.data.activeSeason ?? null,
@@ -921,10 +934,10 @@ export async function getCurrentSeason(leagueId: number): Promise<{
         (a, b) => a - b
       );
 
-      const riyadhToday = getRiyadhDateString();
+      const moroccoToday = getMoroccoDateString();
       const currentMarked = rawSeasons.find((s) => s.current === true);
       const dateCovering = rawSeasons.find(
-        (s) => s.start && s.end && riyadhToday >= s.start && riyadhToday <= s.end
+        (s) => s.start && s.end && moroccoToday >= s.start && moroccoToday <= s.end
       );
       const latestAvailable =
         availableSeasons.length > 0 ? availableSeasons[availableSeasons.length - 1] : null;
@@ -990,7 +1003,7 @@ export async function getCurrentSeason(leagueId: number): Promise<{
 }
 
 /**
- * Fetches fixtures for a Riyadh date (YYYY-MM-DD) using ?date=YYYY-MM-DD&timezone=Asia/Riyadh.
+ * Fetches fixtures for a Morocco date (YYYY-MM-DD) using ?date=YYYY-MM-DD&timezone=Africa/Casablanca.
  * Never returns generated mock/demo matches.
  */
 export async function getMatchesByDate(dateInput?: string): Promise<{
@@ -1003,7 +1016,7 @@ export async function getMatchesByDate(dateInput?: string): Promise<{
   remainingQuota: number | null;
   updatedAt: string;
 }> {
-  const date = dateInput || getRiyadhDateString();
+  const date = dateInput || getMoroccoDateString();
   const endpoint = `/fixtures?date=${encodeURIComponent(date)}&timezone=${encodeURIComponent(
     FOOTBALL_CONFIG.TIMEZONE
   )}`;
@@ -1029,7 +1042,8 @@ export async function getMatchesByDate(dateInput?: string): Promise<{
     };
   }
 
-  if (!process.env.API_FOOTBALL_KEY) {
+  const apiKeyStatus = await getServerSecretStatus('API_FOOTBALL_KEY');
+  if (!apiKeyStatus.configured) {
     return {
       date,
       matches: stale?.data ?? [],
@@ -1059,7 +1073,7 @@ export async function getMatchesByDate(dateInput?: string): Promise<{
       'api-football'
     );
 
-    if (date === getRiyadhDateString()) {
+    if (date === getMoroccoDateString()) {
       todayLeagueCounts.clear();
       for (const m of mapped) {
         todayLeagueCounts.set(m.leagueId, (todayLeagueCounts.get(m.leagueId) || 0) + 1);
@@ -1103,7 +1117,7 @@ export async function getMatchesByDate(dateInput?: string): Promise<{
 }
 
 /**
- * Fetches live matches in ONE shared server request (/fixtures?live=all&timezone=Asia/Riyadh).
+ * Fetches live matches in ONE shared server request (/fixtures?live=all&timezone=Africa/Casablanca).
  * Never returns generated mock/demo matches.
  */
 export async function getLiveMatches(): Promise<{
@@ -1117,7 +1131,7 @@ export async function getLiveMatches(): Promise<{
   remainingQuota: number | null;
   updatedAt: string;
 }> {
-  const today = getRiyadhDateString();
+  const today = getMoroccoDateString();
   const endpoint = `/fixtures?live=all&timezone=${encodeURIComponent(FOOTBALL_CONFIG.TIMEZONE)}`;
   const liveCacheKey = buildCacheKey('/fixtures', {
     live: 'all',
@@ -1159,7 +1173,7 @@ export async function getLiveMatches(): Promise<{
     };
   }
 
-  const yesterday = shiftRiyadhDate(today, -1);
+  const yesterday = shiftMoroccoDate(today, -1);
   const todayFixtures = await getMatchesByDate(today);
   let inWindow = todayFixtures.matches.some((m) => isMatchInLiveWindow(m));
   let yesterdayFixtures: Awaited<ReturnType<typeof getMatchesByDate>> | null = null;
@@ -1185,7 +1199,8 @@ export async function getLiveMatches(): Promise<{
     };
   }
 
-  if (!process.env.API_FOOTBALL_KEY) {
+  const apiKeyStatus = await getServerSecretStatus('API_FOOTBALL_KEY');
+  if (!apiKeyStatus.configured) {
     return {
       matches: staleLive?.data ?? [],
       source: staleLive ? 'cache' : 'unavailable',
@@ -1304,7 +1319,8 @@ export async function getMatchById(id: string): Promise<Match | null> {
     });
     if (edgeSingle.fresh) return edgeSingle.fresh.data;
 
-    if (process.env.API_FOOTBALL_KEY && !isQuotaExhaustedOrLow()) {
+    const apiKeyStatus = await getServerSecretStatus('API_FOOTBALL_KEY');
+    if (apiKeyStatus.configured && !isQuotaExhaustedOrLow()) {
       const endpoint = `/fixtures?id=${encodeURIComponent(afMatch[1])}&timezone=${encodeURIComponent(
         FOOTBALL_CONFIG.TIMEZONE
       )}`;
@@ -1355,7 +1371,7 @@ function selectRelevantSeasonFixtures(matches: Match[]): Match[] {
     .filter((m) => m.status === 'UPCOMING')
     .slice(0, 20);
   const combined = [...finished, ...live, ...upcoming];
-  return combined.length > 0 ? combined.sort(compareByRiyadhKickoff) : matches.slice(0, 40);
+  return combined.length > 0 ? combined.sort(compareByMoroccoKickoff) : matches.slice(0, 40);
 }
 
 /**
@@ -1488,6 +1504,14 @@ export async function getLeagueStandings(leagueSlug: CompetitionSlug): Promise<{
     timezone: FOOTBALL_CONFIG.TIMEZONE,
   });
 
+  let cachedApiKeyStatus: ServerSecretStatus | null = null;
+  const hasApiKeyConfigured = async (): Promise<boolean> => {
+    if (!cachedApiKeyStatus) {
+      cachedApiKeyStatus = await getServerSecretStatus('API_FOOTBALL_KEY');
+    }
+    return cachedApiKeyStatus.configured;
+  };
+
   // 1) Standings
   let standings: StandingsRow[] = [];
   let standingsStatus: SectionStatus;
@@ -1505,13 +1529,13 @@ export async function getLeagueStandings(leagueSlug: CompetitionSlug): Promise<{
       source: cachedStandings.source,
       updatedAt: cachedStandings.updatedAt,
     };
-  } else if (!process.env.API_FOOTBALL_KEY || isQuotaExhaustedOrLow()) {
+  } else if (!(await hasApiKeyConfigured()) || isQuotaExhaustedOrLow()) {
     const staleS = getStaleCached<StandingsRow[]>(standingsKey, {
       endpoint: '/standings',
       leagueId: baseLeague.id,
       season,
     });
-    const reason = !process.env.API_FOOTBALL_KEY
+    const reason = !(await hasApiKeyConfigured())
       ? 'API_FOOTBALL_KEY is not configured on the server.'
       : `Daily API quota is low (${quotaState.remaining} remaining).`;
     standings = staleS?.data ?? [];
@@ -1661,7 +1685,7 @@ export async function getLeagueStandings(leagueSlug: CompetitionSlug): Promise<{
       source: cachedScorers.source,
       updatedAt: cachedScorers.updatedAt,
     };
-  } else if (!process.env.API_FOOTBALL_KEY || isQuotaExhaustedOrLow()) {
+  } else if (!(await hasApiKeyConfigured()) || isQuotaExhaustedOrLow()) {
     const staleSc = getStaleCached<TopScorer[]>(scorersKey, {
       endpoint: '/players/topscorers',
       leagueId: baseLeague.id,
@@ -1672,7 +1696,7 @@ export async function getLeagueStandings(leagueSlug: CompetitionSlug): Promise<{
       ok: Boolean(staleSc && staleSc.data.length > 0),
       unavailable: !staleSc || staleSc.data.length === 0,
       source: staleSc ? 'cache' : 'unavailable',
-      error: !process.env.API_FOOTBALL_KEY
+      error: !(await hasApiKeyConfigured())
         ? 'API_FOOTBALL_KEY is not configured on the server.'
         : `Daily API quota is low (${quotaState.remaining} remaining).`,
       updatedAt: staleSc?.updatedAt ?? nowIso,
@@ -1793,7 +1817,7 @@ export async function getLeagueStandings(leagueSlug: CompetitionSlug): Promise<{
       source: cachedFixtures.source,
       updatedAt: cachedFixtures.updatedAt,
     };
-  } else if (!process.env.API_FOOTBALL_KEY || isQuotaExhaustedOrLow()) {
+  } else if (!(await hasApiKeyConfigured()) || isQuotaExhaustedOrLow()) {
     const staleFx = getStaleCached<Match[]>(fixturesKey, {
       endpoint: '/fixtures',
       leagueId: baseLeague.id,
@@ -1804,7 +1828,7 @@ export async function getLeagueStandings(leagueSlug: CompetitionSlug): Promise<{
       ok: Boolean(staleFx),
       unavailable: !staleFx,
       source: staleFx ? 'cache' : 'unavailable',
-      error: !process.env.API_FOOTBALL_KEY
+      error: !(await hasApiKeyConfigured())
         ? 'API_FOOTBALL_KEY is not configured on the server.'
         : `Daily API quota is low (${quotaState.remaining} remaining).`,
       updatedAt: staleFx?.updatedAt ?? nowIso,
@@ -1980,7 +2004,7 @@ function findCachedTeamAndMatches(teamId: string): {
 
   return {
     team,
-    matches: Array.from(matchMap.values()).sort(compareByRiyadhKickoff),
+    matches: Array.from(matchMap.values()).sort(compareByMoroccoKickoff),
   };
 }
 
@@ -2051,8 +2075,9 @@ export async function getTeamDetailResult(id: string): Promise<TeamDetailResult>
       cachedEntities.matches.length > 0 ? cachedEntities.matches : staleTeam?.data.matches ?? [];
     let squad: PlayerProfile[] = staleTeam?.data.squad ?? [];
 
-    if (!process.env.API_FOOTBALL_KEY || isQuotaExhaustedOrLow()) {
-      const reason = !process.env.API_FOOTBALL_KEY
+    const apiKeyStatus = await getServerSecretStatus('API_FOOTBALL_KEY');
+    if (!apiKeyStatus.configured || isQuotaExhaustedOrLow()) {
+      const reason = !apiKeyStatus.configured
         ? 'API_FOOTBALL_KEY is not configured on the server.'
         : `Daily API quota is low (${quotaState.remaining} remaining).`;
       if (team) {
@@ -2246,8 +2271,8 @@ export async function getTeamDetailResult(id: string): Promise<TeamDetailResult>
     }
 
     if (matches.length === 0 && !isRateLimitCooldownActive()) {
-      const today = getRiyadhDateString();
-      const dateCandidates = [shiftRiyadhDate(today, -1), today, shiftRiyadhDate(today, 1)];
+      const today = getMoroccoDateString();
+      const dateCandidates = [shiftMoroccoDate(today, -1), today, shiftMoroccoDate(today, 1)];
       const foundMatches = new Map<string, Match>();
       for (const d of dateCandidates) {
         const dayRes = await getMatchesByDate(d);
@@ -2257,7 +2282,7 @@ export async function getTeamDetailResult(id: string): Promise<TeamDetailResult>
           }
         }
       }
-      matches = Array.from(foundMatches.values()).sort(compareByRiyadhKickoff);
+      matches = Array.from(foundMatches.values()).sort(compareByMoroccoKickoff);
     }
 
     const result = { team, squad, matches };
@@ -2414,8 +2439,9 @@ export async function getPlayerDetailResult(id: string): Promise<PlayerDetailRes
     }
 
     // 3) Query API-Football /players/profiles?player={id}
-    if (!process.env.API_FOOTBALL_KEY || isQuotaExhaustedOrLow()) {
-      const reason = !process.env.API_FOOTBALL_KEY
+    const apiKeyStatus = await getServerSecretStatus('API_FOOTBALL_KEY');
+    if (!apiKeyStatus.configured || isQuotaExhaustedOrLow()) {
+      const reason = !apiKeyStatus.configured
         ? 'API_FOOTBALL_KEY is not configured on the server.'
         : `Daily API quota is low (${quotaState.remaining} remaining).`;
       if (stalePlayer) {
@@ -2685,12 +2711,18 @@ export async function searchAll(query: string): Promise<SearchResults> {
   let teams = filterTeams(collectVerifiedCachedTeams());
   let players = filterPlayers(collectVerifiedCachedPlayers());
 
+  const needsTeamSearch = teams.length === 0 && q.length >= 3;
+  const needsPlayerSearch = players.length === 0 && q.length >= 4 && /^[a-z0-9\s.-]+$/i.test(q);
+  const apiKeyStatus =
+    (needsTeamSearch || needsPlayerSearch) && !isQuotaExhaustedOrLow() && !isRateLimitCooldownActive()
+      ? await getServerSecretStatus('API_FOOTBALL_KEY')
+      : { configured: false, source: 'none' as const };
+
   // Query live verified API-Football search endpoints only when cached results are empty,
   // query is meaningful (>= 3 chars), and quota/rate limits allow.
   if (
-    teams.length === 0 &&
-    q.length >= 3 &&
-    process.env.API_FOOTBALL_KEY &&
+    needsTeamSearch &&
+    apiKeyStatus.configured &&
     !isQuotaExhaustedOrLow() &&
     !isRateLimitCooldownActive()
   ) {
@@ -2757,10 +2789,8 @@ export async function searchAll(query: string): Promise<SearchResults> {
   }
 
   if (
-    players.length === 0 &&
-    q.length >= 4 &&
-    /^[a-z0-9\s.-]+$/i.test(q) &&
-    process.env.API_FOOTBALL_KEY &&
+    needsPlayerSearch &&
+    apiKeyStatus.configured &&
     !isQuotaExhaustedOrLow() &&
     !isRateLimitCooldownActive()
   ) {
@@ -2879,9 +2909,13 @@ export function getAllPlayers(): PlayerProfile[] {
 /**
  * Returns non-secret server diagnostics for /api/debug.
  */
-export function getDebugSnapshot() {
+export async function getDebugSnapshot() {
   const now = new Date();
-  const riyadhDate = getRiyadhDateString(now);
+  const moroccoDate = getMoroccoDateString(now);
+  const [apiKeyStatus, debugSecretStatus] = await Promise.all([
+    getServerSecretStatus('API_FOOTBALL_KEY'),
+    getServerSecretStatus('DEBUG_SECRET'),
+  ]);
 
   const leagueCoverage: LeagueCoverageState[] = getAllLeagues().map((l) => {
     const sc = seasonCache.get(l.id)?.data;
@@ -2910,10 +2944,14 @@ export function getDebugSnapshot() {
   });
 
   return {
-    riyadhDate,
-    riyadhTime: toRiyadhTime(now, 'en', { includeSeconds: true }),
-    riyadhIso: toRiyadhIsoWithOffset(now),
-    apiKeyConfigured: Boolean(process.env.API_FOOTBALL_KEY),
+    timezone: FOOTBALL_CONFIG.TIMEZONE,
+    moroccoDate,
+    moroccoTime: toMoroccoTime(now, 'en', { includeSeconds: true }),
+    moroccoIso: toMoroccoIsoWithOffset(now),
+    apiKeyConfigured: apiKeyStatus.configured,
+    apiKeySource: apiKeyStatus.source,
+    debugSecretConfigured: debugSecretStatus.configured,
+    debugSecretSource: debugSecretStatus.source,
     remainingQuota: {
       remaining: quotaState.remaining,
       limit: quotaState.limit,

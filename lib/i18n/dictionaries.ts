@@ -220,7 +220,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
     brandName: 'الكورة',
     brandDual: 'الكورة · AlKoorra',
     tagline: 'نتائج المباريات المباشرة، القنوات الناقلة، الترتيب، وأخبار كرة القدم أولاً بأول',
-    timezonePrefix: 'بتوقيت الرياض',
+    timezonePrefix: 'توقيت المغرب',
     nav: {
       home: 'الرئيسية',
       matches: 'مباريات اليوم',
@@ -434,7 +434,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
     brandName: 'AlKoorra',
     brandDual: 'AlKoorra · الكورة',
     tagline: 'Scores en direct, chaînes TV, classements et analyses football en temps réel',
-    timezonePrefix: 'Heure de Riyad',
+    timezonePrefix: 'Heure du Maroc',
     nav: {
       home: 'Accueil',
       matches: 'Matchs du jour',
@@ -648,7 +648,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
     brandName: 'AlKoorra',
     brandDual: 'AlKoorra · الكورة',
     tagline: 'Live football scores, broadcast info, league standings, and tactical coverage',
-    timezonePrefix: 'Riyadh time',
+    timezonePrefix: 'Morocco time',
     nav: {
       home: 'Home',
       matches: "Today's Matches",

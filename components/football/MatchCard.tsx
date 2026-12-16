@@ -34,7 +34,7 @@ export function MatchCard({
   const awayFav = isFavorite(match.awayTeam.id);
   const anyFav = homeFav || awayFav;
 
-  const riyadhKickoff = formatTime(match.kickoffIso || match.kickoffTime, locale);
+  const moroccoKickoff = formatTime(match.kickoffIso || match.kickoffTime, locale);
   const hasScore = match.homeScore !== null && match.awayScore !== null;
 
   const handleQuickFavorite = (e: React.MouseEvent) => {
@@ -126,12 +126,12 @@ export function MatchCard({
                   -
                 </span>
                 <span className="font-mono-nums text-[10px] text-[#6B7280] dark:text-slate-400">
-                  <bdi>{riyadhKickoff}</bdi>
+                  <bdi>{moroccoKickoff}</bdi>
                 </span>
               </>
             ) : (
               <span className="font-mono-nums text-sm sm:text-base font-extrabold tracking-tight text-[#1A1A1A] dark:text-white">
-                <bdi>{riyadhKickoff}</bdi>
+                <bdi>{moroccoKickoff}</bdi>
               </span>
             )}
           </div>

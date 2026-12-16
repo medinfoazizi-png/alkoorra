@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '@/components/providers/AppProvider';
 import type { Locale } from '@/lib/types';
-import { toRiyadhIsoWithOffset } from '@/lib/time';
+import { toMoroccoIsoWithOffset } from '@/lib/time';
 import { formatTime } from '@/lib/format';
 import { PWAInstallPrompt } from './PWAInstallPrompt';
 
@@ -49,8 +49,8 @@ export function SiteHeader() {
     };
   }, []);
 
-  const riyadhClock = now ? formatTime(now, locale, { includeSeconds: true }) : '';
-  const riyadhClockIso = now ? toRiyadhIsoWithOffset(now) : undefined;
+  const moroccoClock = now ? formatTime(now, locale, { includeSeconds: true }) : '';
+  const moroccoClockIso = now ? toMoroccoIsoWithOffset(now) : undefined;
 
   const navItems = [
     { href: '/', label: dict.nav.home, matchExact: true },
@@ -180,23 +180,23 @@ export function SiteHeader() {
         </div>
       </div>
 
-      {/* Fixed Riyadh Time & Live Clock Strip under Header */}
+      {/* Fixed Morocco Time & Live Clock Strip under Header */}
       <div className="bg-[#931800] text-white">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 py-1 text-[11px] sm:text-xs font-medium">
           <div className="flex items-center gap-2">
             <Clock className="h-3.5 w-3.5 shrink-0 opacity-90" />
             <span>{dict.timezonePrefix}</span>
-            {riyadhClock && (
+            {moroccoClock && (
               <>
                 <span aria-hidden="true" className="opacity-70">
                   ·
                 </span>
                 <time
                   dir={locale === 'ar' ? 'rtl' : 'ltr'}
-                  dateTime={riyadhClockIso}
+                  dateTime={moroccoClockIso}
                   className="inline-block [unicode-bidi:isolate] font-mono-nums font-bold tracking-tight"
                 >
-                  {riyadhClock}
+                  {moroccoClock}
                 </time>
               </>
             )}

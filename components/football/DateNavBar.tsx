@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { Calendar } from 'lucide-react';
 import { useApp } from '@/components/providers/AppProvider';
-import { getRiyadhDateString, shiftRiyadhDate } from '@/lib/time';
+import { getMoroccoDateString, shiftMoroccoDate } from '@/lib/time';
 import { formatDate } from '@/lib/format';
 
 export function DateNavBar({
@@ -20,14 +20,14 @@ export function DateNavBar({
 
   useEffect(() => {
     const id = window.requestAnimationFrame(() => {
-      const current = getRiyadhDateString();
+      const current = getMoroccoDateString();
       setToday((prev) => (prev === current ? prev : current));
     });
     return () => window.cancelAnimationFrame(id);
   }, []);
 
-  const yesterday = shiftRiyadhDate(today, -1);
-  const tomorrow = shiftRiyadhDate(today, 1);
+  const yesterday = shiftMoroccoDate(today, -1);
+  const tomorrow = shiftMoroccoDate(today, 1);
 
   const presets = [
     { key: 'yesterday', label: dict.dates.yesterday, date: yesterday },

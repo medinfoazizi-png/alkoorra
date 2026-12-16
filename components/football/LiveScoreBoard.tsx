@@ -8,8 +8,8 @@ import { FOOTBALL_CONFIG } from '@/lib/config/football';
 import { useApp } from '@/components/providers/AppProvider';
 import { tLoc } from '@/lib/utils';
 import {
-  compareByRiyadhKickoff,
-  getRiyadhDateString,
+  compareByMoroccoKickoff,
+  getMoroccoDateString,
   isMatchInLiveWindow,
 } from '@/lib/time';
 import { formatNumber } from '@/lib/format';
@@ -134,7 +134,7 @@ export function LiveScoreBoard({
         setMatches((prev) =>
           prev
             .map((m) => liveById.get(m.id) ?? m)
-            .sort(compareByRiyadhKickoff)
+            .sort(compareByMoroccoKickoff)
         );
       }
     } catch {
@@ -147,9 +147,9 @@ export function LiveScoreBoard({
     fetchFixtures(nextDate);
   };
 
-  // Smart live polling every 5 minutes ONLY when viewing Riyadh today, a match is in its live window, and quota allows
+  // Smart live polling every 5 minutes ONLY when viewing Morocco today, a match is in its live window, and quota allows
   useEffect(() => {
-    const isViewingToday = selectedDate === getRiyadhDateString();
+    const isViewingToday = selectedDate === getMoroccoDateString();
     const hasLiveWindowMatch = matches.some((m) => isMatchInLiveWindow(m));
     if (!isViewingToday || !hasLiveWindowMatch || pollingPaused) return;
     const intervalId = window.setInterval(() => {
@@ -169,7 +169,7 @@ export function LiveScoreBoard({
         .filter(
           (m) => favorites.includes(m.homeTeam.id) || favorites.includes(m.awayTeam.id)
         )
-        .sort(compareByRiyadhKickoff),
+        .sort(compareByMoroccoKickoff),
     [matches, favorites]
   );
 
@@ -198,7 +198,7 @@ export function LiveScoreBoard({
       .filter((g) => g.items.length > 0)
       .map((g) => ({
         ...g,
-        items: [...g.items].sort(compareByRiyadhKickoff),
+        items: [...g.items].sort(compareByMoroccoKickoff),
       }));
   }, [leagues, filteredMatches]);
 

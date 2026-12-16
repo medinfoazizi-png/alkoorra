@@ -30,7 +30,7 @@ const SAMPLE_MATCH_MODEL: Match = {
   leagueSlug: 'la-liga',
   leagueId: 140,
   date: '2026-11-30',
-  kickoffIso: '2026-11-30T18:15:00+03:00',
+  kickoffIso: '2026-11-30T18:15:00+01:00',
   kickoffTime: '18:15',
   status: 'LIVE',
   minute: 67,
@@ -83,7 +83,7 @@ export default function I18nTestPage() {
               Locale Position &amp; Latin Digit Verification
             </h1>
             <p className="mt-1 text-sm text-[#6B7280] dark:text-slate-400">
-              Home = Deportivo (5), Away = Barcelona (1), 18:15 Riyadh. Switching ar / fr / en moves each team block with its score in Latin digits.
+              Home = Deportivo (5), Away = Barcelona (1), 18:15 Morocco. Switching ar / fr / en moves each team block with its score in Latin digits.
             </p>
           </div>
 

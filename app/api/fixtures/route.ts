@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { FOOTBALL_CONFIG } from '@/lib/config/football';
 import { getMatchesByDate } from '@/lib/data/football-service';
-import { getRiyadhDateString } from '@/lib/time';
+import { getMoroccoDateString } from '@/lib/time';
 import { isValidIsoDate } from '@/lib/utils';
 
 export async function GET(req: NextRequest) {
   const dateParam = req.nextUrl.searchParams.get('date');
-  const date = isValidIsoDate(dateParam) ? dateParam : getRiyadhDateString();
+  const date = isValidIsoDate(dateParam) ? dateParam : getMoroccoDateString();
 
   const data = await getMatchesByDate(date);
   const maxAgeSeconds = Math.floor(FOOTBALL_CONFIG.CACHE_TTL.FIXTURES_BY_DATE_MS / 1000);

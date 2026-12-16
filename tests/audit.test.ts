@@ -20,7 +20,7 @@ import { getSharedFootballStore } from '../lib/data/cache-store';
 import { LEAGUES } from '../lib/data/leagues';
 import { resolveEnglishSearchFromArabic, translateTeamName } from '../lib/data/team-translations';
 import { getDictionary } from '../lib/i18n/dictionaries';
-import { getRiyadhDateString, isMatchInLiveWindow, shiftRiyadhDate } from '../lib/time';
+import { getMoroccoDateString, isMatchInLiveWindow, shiftMoroccoDate } from '../lib/time';
 import { GET as getTeamRoute } from '../app/api/teams/[id]/route';
 import { GET as getPlayerRoute } from '../app/api/players/[id]/route';
 
@@ -237,7 +237,7 @@ describe('AlKoorra Data Accuracy Audit', () => {
             {
               fixture: {
                 id: cfg.id * 1000 + 1,
-                date: '2026-12-15T18:00:00+00:00',
+                date: '2026-09-15T18:00:00+00:00',
                 status: { short: 'NS', elapsed: null },
               },
               league: { id: cfg.id, name: cfg.name, season: cfg.season, round: 'Round 13' },
@@ -252,7 +252,7 @@ describe('AlKoorra Data Accuracy Audit', () => {
             {
               fixture: {
                 id: cfg.id * 1000 + 99,
-                date: '2024-12-15T18:00:00+00:00',
+                date: '2024-09-15T18:00:00+00:00',
                 status: { short: 'FT', elapsed: 90 },
               },
               league: { id: cfg.id, name: cfg.name, season: 2024, round: 'Old Season' },
@@ -282,7 +282,8 @@ describe('AlKoorra Data Accuracy Audit', () => {
       expect(data.topScorers[0].playerName).toBe(cfg.scorer);
       expect(data.fixtures).toHaveLength(1);
       expect(data.fixtures[0].season).toBe(cfg.season);
-      expect(data.fixtures[0].kickoffTime).toBe('21:00');
+      expect(data.fixtures[0].kickoffIso).toBe('2026-09-15T18:00:00+00:00');
+      expect(data.fixtures[0].kickoffTime).toBe('19:00');
     }
   });
 
@@ -337,13 +338,13 @@ describe('AlKoorra Data Accuracy Audit', () => {
   it('builds cache keys with endpoint, leagueId, season, and parameters, and never leaks secrets in diagnostics', async () => {
     const keyA = buildCacheKey('/standings', { leagueId: 39, season: 2025 });
     const keyB = buildCacheKey('/standings', { leagueId: 39, season: 2026 });
-    const keyC = buildCacheKey('/fixtures', { leagueId: 39, season: 2026, timezone: 'Asia/Riyadh' });
+    const keyC = buildCacheKey('/fixtures', { leagueId: 39, season: 2026, timezone: 'Africa/Casablanca' });
 
     expect(keyA).not.toBe(keyB);
     expect(keyB).toContain('endpoint=/standings');
     expect(keyB).toContain('leagueId=39');
     expect(keyB).toContain('season=2026');
-    expect(keyC).toContain('timezone=Asia/Riyadh');
+    expect(keyC).toContain('timezone=Africa/Casablanca');
 
     globalThis.fetch = (async () =>
       jsonResponse({
@@ -353,10 +354,12 @@ describe('AlKoorra Data Accuracy Audit', () => {
       })) as typeof fetch;
 
     await getCurrentSeason(140);
-    const snapshot = getDebugSnapshot();
+    const snapshot = await getDebugSnapshot();
     const serialized = JSON.stringify(snapshot);
 
     expect(snapshot.apiKeyConfigured).toBe(true);
+    expect(snapshot.apiKeySource).toBe('process-env');
+    expect(snapshot.timezone).toBe('Africa/Casablanca');
     expect(snapshot.recentRequests.length).toBeGreaterThan(0);
     expect(snapshot.recentRequests[0].endpoint).toContain('/leagues?id=140');
     expect(snapshot.recentRequests[0].leagueId).toBe(140);
@@ -364,9 +367,9 @@ describe('AlKoorra Data Accuracy Audit', () => {
     expect(serialized).not.toContain('x-apisports-key');
   });
 
-  it('handles cross-midnight live matches by checking yesterday Riyadh fixtures when today has none in window', async () => {
-    const today = getRiyadhDateString();
-    const yesterday = shiftRiyadhDate(today, -1);
+  it('handles cross-midnight live matches by checking yesterday Morocco fixtures when today has none in window', async () => {
+    const today = getMoroccoDateString();
+    const yesterday = shiftMoroccoDate(today, -1);
     const kickoffIso = new Date(Date.now() - 75 * 60_000).toISOString();
     const requestedUrls: string[] = [];
 

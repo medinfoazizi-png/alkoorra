@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { getAllLeagues, getMatchById } from '@/lib/data/football-service';
 import { getServerLocale } from '@/lib/i18n/server';
 import { getSiteUrl, sanitizeSlug, tLoc } from '@/lib/utils';
-import { toRiyadhIsoWithOffset } from '@/lib/time';
+import { toMoroccoIsoWithOffset } from '@/lib/time';
 import { MatchDetailView } from '@/components/football/MatchDetailView';
 import { AdSlot } from '@/components/ads/AdSlot';
 
@@ -81,7 +81,7 @@ export default async function MatchDetailPage({
     '@context': 'https://schema.org',
     '@type': 'SportsEvent',
     name: `${homeName} vs ${awayName}`,
-    startDate: toRiyadhIsoWithOffset(match.kickoffIso),
+    startDate: toMoroccoIsoWithOffset(match.kickoffIso),
     eventStatus:
       match.status === 'POSTPONED'
         ? match.statusCode === 'CANC' || match.statusCode === 'ABD'

@@ -3,7 +3,7 @@ import { getAllArticles } from '@/lib/data/articles';
 import { getAllLeagues, getMatchesByDate } from '@/lib/data/football-service';
 import { getServerLocale } from '@/lib/i18n/server';
 import { getSiteUrl } from '@/lib/utils';
-import { getRiyadhDateString } from '@/lib/time';
+import { getMoroccoDateString } from '@/lib/time';
 import { HomeView } from '@/components/home/HomeView';
 
 export const dynamic = 'force-dynamic';
@@ -45,7 +45,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function HomePage() {
-  const today = getRiyadhDateString();
+  const today = getMoroccoDateString();
   const [{ matches, delayed, unavailable, error }, leagues, articles] = await Promise.all([
     getMatchesByDate(today),
     Promise.resolve(getAllLeagues()),

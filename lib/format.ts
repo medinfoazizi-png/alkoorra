@@ -6,13 +6,36 @@ const NUMBER_LOCALE_MAP: Record<Locale, string> = {
   en: 'en-US',
 };
 
-const RIYADH_OFFSET_MS = 3 * 60 * 60 * 1000;
+const MOROCCO_TIMEZONE = 'Africa/Casablanca';
 
 const WEEKDAYS: Record<Locale, readonly string[]> = {
   ar: ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'],
   fr: ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'],
   en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
 };
+
+const WEEKDAY_INDEX_BY_EN_SHORT: Record<string, number> = {
+  Sun: 0,
+  Mon: 1,
+  Tue: 2,
+  Wed: 3,
+  Thu: 4,
+  Fri: 5,
+  Sat: 6,
+};
+
+const MOROCCO_WALL_CLOCK_FORMATTER = new Intl.DateTimeFormat('en-US', {
+  timeZone: MOROCCO_TIMEZONE,
+  numberingSystem: 'latn',
+  weekday: 'short',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hourCycle: 'h23',
+});
 
 const MONTHS: Record<Locale, readonly string[]> = {
   ar: [
@@ -46,7 +69,7 @@ const MONTHS: Record<Locale, readonly string[]> = {
   en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
 };
 
-function parseWallClockDate(input: Date | string): Date | null {
+function parseDateInstant(input: Date | string): Date | null {
   if (input instanceof Date) {
     return Number.isNaN(input.getTime()) ? null : input;
   }
@@ -54,17 +77,9 @@ function parseWallClockDate(input: Date | string): Date | null {
   const trimmed = input.trim();
   if (!trimmed) return null;
 
-  // YYYY-MM-DD -> midday Riyadh time to avoid day boundary shifts
+  // YYYY-MM-DD -> midday UTC so Africa/Casablanca (UTC+0/+1) always resolves to the same calendar day
   if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
-    const dt = new Date(`${trimmed}T12:00:00+03:00`);
-    return Number.isNaN(dt.getTime()) ? null : dt;
-  }
-
-  // Plain HH:mm or HH:mm:ss wall-clock time (assumed Riyadh time)
-  const hhmm = trimmed.match(/^(\d{2}):(\d{2})(?::(\d{2}))?$/);
-  if (hhmm) {
-    const sec = hhmm[3] ?? '00';
-    const dt = new Date(`2026-01-01T${hhmm[1]}:${hhmm[2]}:${sec}+03:00`);
+    const dt = new Date(`${trimmed}T12:00:00Z`);
     return Number.isNaN(dt.getTime()) ? null : dt;
   }
 
@@ -72,16 +87,35 @@ function parseWallClockDate(input: Date | string): Date | null {
   return Number.isNaN(dt.getTime()) ? null : dt;
 }
 
-function toRiyadhWallClock(dt: Date) {
-  const shifted = new Date(dt.getTime() + RIYADH_OFFSET_MS);
+function parsePlainWallClockTime(
+  input: Date | string
+): { hours24: number; minutes: number; seconds: number } | null {
+  if (typeof input !== 'string') return null;
+  const hhmm = input.trim().match(/^(\d{2}):(\d{2})(?::(\d{2}))?$/);
+  if (!hhmm) return null;
+  const hours24 = Number(hhmm[1]);
+  const minutes = Number(hhmm[2]);
+  const seconds = Number(hhmm[3] ?? '0');
+  if (hours24 > 23 || minutes > 59 || seconds > 59) return null;
+  return { hours24, minutes, seconds };
+}
+
+function toMoroccoWallClock(dt: Date) {
+  const parts = MOROCCO_WALL_CLOCK_FORMATTER.formatToParts(dt);
+  const map = new Map<string, string>();
+  for (const part of parts) {
+    map.set(part.type, part.value);
+  }
+
+  const weekdayShort = map.get('weekday') ?? 'Sun';
   return {
-    year: shifted.getUTCFullYear(),
-    monthIndex: shifted.getUTCMonth(),
-    day: shifted.getUTCDate(),
-    weekdayIndex: shifted.getUTCDay(),
-    hours24: shifted.getUTCHours(),
-    minutes: shifted.getUTCMinutes(),
-    seconds: shifted.getUTCSeconds(),
+    year: Number(map.get('year') ?? '2026'),
+    monthIndex: Math.max(0, Math.min(11, Number(map.get('month') ?? '1') - 1)),
+    day: Number(map.get('day') ?? '1'),
+    weekdayIndex: WEEKDAY_INDEX_BY_EN_SHORT[weekdayShort] ?? 0,
+    hours24: Number(map.get('hour') ?? '0') % 24,
+    minutes: Number(map.get('minute') ?? '0'),
+    seconds: Number(map.get('second') ?? '0'),
   };
 }
 
@@ -201,7 +235,7 @@ export function formatMinute(
 }
 
 /**
- * Formats kickoff or clock time in Asia/Riyadh (UTC+3) deterministically across server and client:
+ * Formats kickoff or clock time in Africa/Casablanca deterministically across server and client:
  * - Arabic ('ar'): 12-hour with ص/م and Latin digits (e.g. "06:15 م")
  * - French / English ('fr' | 'en'): 24-hour Latin digits (e.g. "18:15")
  */
@@ -210,11 +244,25 @@ export function formatTime(
   locale: Locale,
   options?: { includeSeconds?: boolean }
 ): string {
-  const dt = parseWallClockDate(date);
-  if (!dt) return typeof date === 'string' ? date : '';
-
   const includeSeconds = options?.includeSeconds ?? false;
-  const { hours24, minutes, seconds } = toRiyadhWallClock(dt);
+  const plain = parsePlainWallClockTime(date);
+  let hours24: number;
+  let minutes: number;
+  let seconds: number;
+
+  if (plain) {
+    hours24 = plain.hours24;
+    minutes = plain.minutes;
+    seconds = plain.seconds;
+  } else {
+    const dt = parseDateInstant(date);
+    if (!dt) return typeof date === 'string' ? date : '';
+    const wall = toMoroccoWallClock(dt);
+    hours24 = wall.hours24;
+    minutes = wall.minutes;
+    seconds = wall.seconds;
+  }
+
   const mm = pad2(minutes);
   const ss = pad2(seconds);
 
@@ -230,7 +278,7 @@ export function formatTime(
 }
 
 /**
- * Formats calendar dates (weekday/day/month/year) in Asia/Riyadh (UTC+3) deterministically
+ * Formats calendar dates (weekday/day/month/year) in Africa/Casablanca deterministically
  * across server and client ICU implementations while keeping Latin digits.
  */
 export function formatDate(
@@ -238,12 +286,12 @@ export function formatDate(
   locale: Locale,
   options?: { includeYear?: boolean; weekday?: boolean }
 ): string {
-  const dt = parseWallClockDate(date);
+  const dt = parseDateInstant(date);
   if (!dt) return typeof date === 'string' ? date : '';
 
   const includeWeekday = options?.weekday !== false;
   const includeYear = options?.includeYear ?? false;
-  const { year, monthIndex, day, weekdayIndex } = toRiyadhWallClock(dt);
+  const { year, monthIndex, day, weekdayIndex } = toMoroccoWallClock(dt);
 
   const weekdayName = WEEKDAYS[locale][weekdayIndex];
   const monthName = MONTHS[locale][monthIndex];

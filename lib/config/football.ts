@@ -1,6 +1,6 @@
 export const FOOTBALL_CONFIG = {
   API_BASE_URL: 'https://v3.football.api-sports.io',
-  TIMEZONE: 'Asia/Riyadh',
+  TIMEZONE: 'Africa/Casablanca',
 
   CACHE_TTL: {
     /** Fixtures by date cache duration (default: 30 minutes) */

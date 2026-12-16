@@ -7,12 +7,12 @@ import {
   getMatchesByDate,
 } from '@/lib/data/football-service';
 import { getSiteUrl } from '@/lib/utils';
-import { getRiyadhDateString, toRiyadhIsoWithOffset } from '@/lib/time';
+import { getMoroccoDateString, toMoroccoIsoWithOffset } from '@/lib/time';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const siteUrl = getSiteUrl();
-  const today = getRiyadhDateString();
-  const nowRiyadhIso = toRiyadhIsoWithOffset(new Date());
+  const today = getMoroccoDateString();
+  const nowMoroccoIso = toMoroccoIsoWithOffset(new Date());
   const { matches } = await getMatchesByDate(today);
   const articles = getAllArticles();
   const leagues = getAllLeagues();
@@ -32,42 +32,42 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/disclaimer',
   ].map((route) => ({
     url: `${siteUrl}${route}`,
-    lastModified: nowRiyadhIso,
+    lastModified: nowMoroccoIso,
     changeFrequency: 'daily' as const,
     priority: route === '' ? 1 : 0.8,
   }));
 
   const leagueRoutes = leagues.map((l) => ({
     url: `${siteUrl}/standings?league=${l.slug}`,
-    lastModified: nowRiyadhIso,
+    lastModified: nowMoroccoIso,
     changeFrequency: 'hourly' as const,
     priority: 0.8,
   }));
 
   const matchRoutes = matches.map((m) => ({
     url: `${siteUrl}/matches/${m.id}`,
-    lastModified: toRiyadhIsoWithOffset(m.kickoffIso),
+    lastModified: toMoroccoIsoWithOffset(m.kickoffIso),
     changeFrequency: 'always' as const,
     priority: 0.9,
   }));
 
   const articleRoutes = articles.map((a) => ({
     url: `${siteUrl}/news/${a.slug}`,
-    lastModified: toRiyadhIsoWithOffset(a.publishedAt),
+    lastModified: toMoroccoIsoWithOffset(a.publishedAt),
     changeFrequency: 'weekly' as const,
     priority: 0.85,
   }));
 
   const teamRoutes = teams.map((t) => ({
     url: `${siteUrl}/teams/${t.id}`,
-    lastModified: nowRiyadhIso,
+    lastModified: nowMoroccoIso,
     changeFrequency: 'daily' as const,
     priority: 0.7,
   }));
 
   const playerRoutes = players.map((p) => ({
     url: `${siteUrl}/players/${p.id}`,
-    lastModified: nowRiyadhIso,
+    lastModified: nowMoroccoIso,
     changeFrequency: 'weekly' as const,
     priority: 0.65,
   }));

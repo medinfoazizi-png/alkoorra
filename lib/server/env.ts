@@ -4,7 +4,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   throw new Error('lib/server/env.ts is server-only and must not be imported in client bundles.');
 }
 
-export type ServerSecretName = 'API_FOOTBALL_KEY' | 'DEBUG_SECRET';
+export type ServerSecretName = 'API_FOOTBALL_KEY' | 'DEBUG_SECRET' | 'SSTATS_API_KEY';
 
 export type ServerSecretSource =
   | 'cloudflare-worker-secret'

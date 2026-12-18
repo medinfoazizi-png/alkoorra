@@ -96,7 +96,7 @@ export function PlayerDetailView({
             >
               <p className="text-xs text-[#6B7280] dark:text-slate-400">{s.label}</p>
               <p className="mt-1 font-mono-nums text-2xl font-extrabold text-[#931800] dark:text-[#ff6b4a]">
-                {formatNumber(s.value, locale)}
+                {s.value === null ? '—' : formatNumber(s.value, locale)}
               </p>
             </div>
           ))}

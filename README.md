@@ -23,16 +23,14 @@ Configure these in `.env.local` (development) or **Vercel Project Settings → E
 | Variable | Required | Description |
 | :--- | :--- | :--- |
 | `NEXT_PUBLIC_SITE_URL` | Yes (prod) | Canonical domain URL, e.g. `https://alkoorra.com` |
-| `API_FOOTBALL_KEY` | Optional | API-Football key (direct `api-sports.io` or RapidAPI). If omitted, demo mode activates automatically. |
-| `API_FOOTBALL_HOST` | Optional | Defaults to `v3.football.api-sports.io` (use `api-football-v1.p.rapidapi.com` for RapidAPI). |
-| `FOOTBALL_DATA_API_KEY` | Optional | Alternative `football-data.org` v4 API token. |
+| `SSTATS_API_KEY` | Optional | SStats API key. The documented endpoints may be used without a key where permitted. |
 | `NEXT_PUBLIC_ADSENSE_CLIENT_ID` | Optional | Google AdSense Publisher ID (`ca-pub-...`). |
 
 ### Server Proxy & Caching
 All external football API calls run inside `lib/data/football-service.ts` and Next.js `/api/*` routes:
 - **Live scores & match details**: Cached for **30 seconds** (`TTL_LIVE_MS` + `s-maxage=30`).
 - **Standings, teams & players**: Cached for **1 hour** (`TTL_STANDINGS_MS` + `s-maxage=3600`).
-- **Demo fallback**: Works out-of-the-box without any API key across Botola Pro, Premier League, La Liga, Serie A, Bundesliga, Ligue 1, Champions League, CAF Champions League, AFCON, and World Cup.
+- **Football data provider**: SStats (`https://api.sstats.net`). The app resolves SStats league and season IDs from its own catalogs; provider IDs are not copied from the previous provider.
 
 ---
 
@@ -86,7 +84,7 @@ Article body in English...
 
 1. Push the repository to GitHub/GitLab/Bitbucket.
 2. Import the project in **Vercel** (`vercel.com/new`).
-3. Add environment variables (`NEXT_PUBLIC_SITE_URL=https://alkoorra.com`, plus your `API_FOOTBALL_KEY` or `FOOTBALL_DATA_API_KEY`).
+3. Add environment variables (`NEXT_PUBLIC_SITE_URL=https://alkoorra.com`, plus your `SSTATS_API_KEY` (if provided by SStats)).
 4. Deploy (`npm run build`).
 5. In **Vercel → Project Settings → Domains**, add `alkoorra.com` and `www.alkoorra.com`.
 6. At your DNS registrar, configure:

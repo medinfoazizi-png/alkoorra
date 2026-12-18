@@ -122,7 +122,7 @@ test('formatStatValue and formatFormation keep Latin digits for stats and format
   assert.equal(formatFormation(SAMPLE_MATCH.formation, 'en'), '4-3-3');
 });
 
-test('translateTeamName translates API-Football English team names to Arabic with fallback', () => {
+test('translateTeamName translates English team names to Arabic with fallback', () => {
   assert.equal(translateTeamName(SAMPLE_MATCH.homeTeam, 'ar'), 'ديبورتيفو');
   assert.equal(translateTeamName(SAMPLE_MATCH.awayTeam, 'ar'), 'برشلونة');
   assert.equal(translateTeamName('Unknown Club FC', 'ar'), 'Unknown Club FC');

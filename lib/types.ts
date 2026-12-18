@@ -7,7 +7,7 @@ export type LocalizedString = {
 };
 
 export type MatchStatus = 'LIVE' | 'FINISHED' | 'POSTPONED' | 'UPCOMING';
-export type DataSource = 'api-football' | 'cache' | 'unavailable';
+export type DataSource = 'sstats' | 'cache' | 'unavailable';
 
 export type CompetitionSlug =
   | 'botola-pro'
@@ -31,7 +31,6 @@ export interface LeagueInfo {
   availableSeasons?: number[];
   accentColor: string;
   priority: number;
-  footballDataCode?: string;
 }
 
 export interface TeamSummary {
@@ -159,11 +158,11 @@ export interface PlayerProfile {
   preferredFoot: LocalizedString;
   teamId: string;
   stats: {
-    appearances: number;
-    goals: number;
-    assists: number;
-    yellowCards: number;
-    minutesPlayed: number;
+    appearances: number | null;
+    goals: number | null;
+    assists: number | null;
+    yellowCards: number | null;
+    minutesPlayed: number | null;
   };
   bio: LocalizedString;
 }

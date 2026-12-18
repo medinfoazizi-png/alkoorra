@@ -1,13 +1,9 @@
 import type { LeagueInfo } from '@/lib/types';
 
-/**
- * Static competition catalog with official API-Football v3 league IDs.
- * Active seasons are intentionally initialized to `null` until resolved
- * directly from API-Football (/leagues?id={leagueId}).
- */
+/** Static UI competition catalog. Remote SStats IDs are resolved by league name at runtime. */
 export const LEAGUES: LeagueInfo[] = [
   {
-    id: 200,
+    id: 1001,
     slug: 'botola-pro',
     name: { ar: 'البطولة الاحترافية المغربية', fr: 'Botola Pro Inwi', en: 'Botola Pro' },
     country: { ar: 'المغرب', fr: 'Maroc', en: 'Morocco' },
@@ -16,67 +12,61 @@ export const LEAGUES: LeagueInfo[] = [
     priority: 1,
   },
   {
-    id: 39,
+    id: 1002,
     slug: 'premier-league',
     name: { ar: 'الدوري الإنجليزي الممتاز', fr: 'Premier League', en: 'Premier League' },
     country: { ar: 'إنجلترا', fr: 'Angleterre', en: 'England' },
     season: null,
     accentColor: '#3b0764',
     priority: 2,
-    footballDataCode: 'PL',
   },
   {
-    id: 140,
+    id: 1003,
     slug: 'la-liga',
     name: { ar: 'الدوري الإسباني', fr: 'La Liga', en: 'La Liga' },
     country: { ar: 'إسبانيا', fr: 'Espagne', en: 'Spain' },
     season: null,
     accentColor: '#dc2626',
     priority: 3,
-    footballDataCode: 'PD',
   },
   {
-    id: 135,
+    id: 1004,
     slug: 'serie-a',
     name: { ar: 'الدوري الإيطالي', fr: 'Serie A', en: 'Serie A' },
     country: { ar: 'إيطاليا', fr: 'Italie', en: 'Italy' },
     season: null,
     accentColor: '#0284c7',
     priority: 4,
-    footballDataCode: 'SA',
   },
   {
-    id: 61,
+    id: 1005,
     slug: 'ligue-1',
     name: { ar: 'الدوري الفرنسي', fr: 'Ligue 1', en: 'Ligue 1' },
     country: { ar: 'فرنسا', fr: 'France', en: 'France' },
     season: null,
     accentColor: '#1e293b',
     priority: 5,
-    footballDataCode: 'FL1',
   },
   {
-    id: 78,
+    id: 1006,
     slug: 'bundesliga',
     name: { ar: 'الدوري الألماني', fr: 'Bundesliga', en: 'Bundesliga' },
     country: { ar: 'ألمانيا', fr: 'Allemagne', en: 'Germany' },
     season: null,
     accentColor: '#b91c1c',
     priority: 6,
-    footballDataCode: 'BL1',
   },
   {
-    id: 2,
+    id: 1007,
     slug: 'champions-league',
     name: { ar: 'دوري أبطال أوروبا', fr: 'Ligue des Champions UEFA', en: 'Champions League' },
     country: { ar: 'أوروبا', fr: 'Europe', en: 'Europe' },
     season: null,
     accentColor: '#1e3a8a',
     priority: 7,
-    footballDataCode: 'CL',
   },
   {
-    id: 12,
+    id: 1008,
     slug: 'caf-champions-league',
     name: { ar: 'دوري أبطال أفريقيا', fr: 'Ligue des Champions CAF', en: 'CAF Champions League' },
     country: { ar: 'أفريقيا', fr: 'Afrique', en: 'Africa' },
@@ -85,7 +75,7 @@ export const LEAGUES: LeagueInfo[] = [
     priority: 8,
   },
   {
-    id: 20,
+    id: 1009,
     slug: 'caf-confederation-cup',
     name: { ar: 'كأس الكونفدرالية الأفريقية', fr: 'Coupe de la Confédération CAF', en: 'CAF Confederation Cup' },
     country: { ar: 'أفريقيا', fr: 'Afrique', en: 'Africa' },
@@ -94,17 +84,16 @@ export const LEAGUES: LeagueInfo[] = [
     priority: 9,
   },
   {
-    id: 1,
+    id: 1010,
     slug: 'world-cup',
     name: { ar: 'كأس العالم', fr: 'Coupe du Monde FIFA', en: 'World Cup' },
     country: { ar: 'دولي', fr: 'International', en: 'International' },
     season: null,
     accentColor: '#931800',
     priority: 10,
-    footballDataCode: 'WC',
   },
   {
-    id: 6,
+    id: 1011,
     slug: 'afcon',
     name: { ar: 'كأس أمم أفريقيا', fr: 'Coupe d’Afrique des Nations', en: 'AFCON' },
     country: { ar: 'أفريقيا', fr: 'Afrique', en: 'Africa' },

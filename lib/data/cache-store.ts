@@ -50,7 +50,7 @@ export interface SharedFootballStore {
 }
 
 const STORE_SYMBOL = Symbol.for('alkoorra.football.sharedStore.v1');
-const EDGE_STALE_RETENTION_SECONDS = 86_400; // Keep verified API responses for stale fallback up to 24h; logical freshness still follows entry.expiresAt
+const EDGE_STALE_RETENTION_SECONDS = 86_400; // Keep verified SStats responses for stale fallback up to 24h; logical freshness still follows entry.expiresAt
 
 function createStore(): SharedFootballStore {
   return {
@@ -136,7 +136,7 @@ export async function readEdgeCache<T>(
 
     const parsed = (await matched.json()) as { entry?: CacheEntry<T> };
     const entry = parsed?.entry;
-    if (!entry || entry.source !== 'api-football') {
+    if (!entry || entry.source !== 'sstats') {
       return { fresh: null, stale: null };
     }
 
@@ -171,7 +171,7 @@ export async function writeEdgeCache<T>(
   entry: CacheEntry<T>,
   ttlMs: number
 ): Promise<void> {
-  if (entry.source !== 'api-football') return;
+  if (entry.source !== 'sstats') return;
   const edgeCache = getEdgeCache();
   if (!edgeCache) return;
 

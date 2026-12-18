@@ -157,8 +157,8 @@ export function TeamDetailView({
                     </div>
                   </div>
                   <div className="font-mono-nums text-xs text-[#6B7280] dark:text-slate-300">
-                    {p.stats.appearances > 0 || p.stats.goals > 0 || p.stats.assists > 0
-                      ? `${formatNumber(p.stats.goals, locale)}G · ${formatNumber(p.stats.assists, locale)}A`
+                    {p.stats.appearances !== null || p.stats.goals !== null || p.stats.assists !== null
+                      ? `${p.stats.goals === null ? '—' : formatNumber(p.stats.goals, locale)}G · ${p.stats.assists === null ? '—' : formatNumber(p.stats.assists, locale)}A`
                       : p.age > 0
                         ? `${dict.players.age}: ${formatNumber(p.age, locale)}`
                         : '—'}

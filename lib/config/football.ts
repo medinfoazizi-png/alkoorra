@@ -1,5 +1,5 @@
 export const FOOTBALL_CONFIG = {
-  API_BASE_URL: 'https://v3.football.api-sports.io',
+  SSTATS_BASE_URL: 'https://api.sstats.net',
   TIMEZONE: 'Africa/Casablanca',
 
   CACHE_TTL: {

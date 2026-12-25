@@ -16,5 +16,12 @@
       "binding": "WORKER_SELF_REFERENCE",
       "service": "alkoorra"
     }
+  ],
+  "d1_databases": [
+    {
+      "binding": "ALKOORRA_DB",
+      "database_name": "alkoorra-content",
+      "database_id": "7aaaa738-0c39-4617-925c-0af88c4e13a8"
+    }
   ]
 }

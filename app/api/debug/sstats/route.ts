@@ -9,6 +9,7 @@ import {
 export const dynamic = 'force-dynamic';
 
 const SSTATS_ACCOUNT_INFO_URL = 'https://api.sstats.net/Account/Info';
+const SSTATS_MATCHES_URL = 'https://api.sstats.net/Ls/List';
 const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' } as const;
 
 interface SStatsLimitInfo {
@@ -22,6 +23,7 @@ interface SStatsConnectivityResult {
   httpStatus: number | null;
   perMinute: SStatsLimitInfo | null;
   perDay: SStatsLimitInfo | null;
+  matchesProbe: { httpStatus: number | null; durationMs: number; itemCount: number | null; error: string | null } | null;
 }
 
 function safeSecretMatch(provided: string | null, expected: string | null): boolean {
@@ -86,10 +88,44 @@ export async function GET(req: NextRequest) {
     httpStatus: null,
     perMinute: null,
     perDay: null,
+    matchesProbe: null,
   };
 
   if (!secretStatus.configured || !apiKey) {
-    return NextResponse.json(result, {
+    const matchesProbe = { httpStatus: null as number | null, durationMs: 0, itemCount: null as number | null, error: null as string | null };
+  const startedAt = Date.now();
+  try {
+    const matchesUrl = new URL(SSTATS_MATCHES_URL);
+    matchesUrl.searchParams.set('apikey', apiKey);
+    matchesUrl.searchParams.set('Limit', '1');
+    matchesUrl.searchParams.set('Date', new Date().toISOString().slice(0, 10));
+    matchesUrl.searchParams.set('TimeZone', '0');
+    const matchesResponse = await fetch(matchesUrl.toString(), {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(12000),
+    });
+    matchesProbe.httpStatus = matchesResponse.status;
+    if (!matchesResponse.ok) {
+      matchesProbe.error = `SStats returned HTTP ${matchesResponse.status}`;
+    } else {
+      const matchesBody = await matchesResponse.json() as unknown;
+      const payload = typeof matchesBody === 'object' && matchesBody !== null && 'data' in matchesBody
+        ? (matchesBody as Record<string, unknown>).data
+        : matchesBody;
+      matchesProbe.itemCount = Array.isArray(payload) ? payload.length : null;
+      if (!Array.isArray(payload)) matchesProbe.error = 'Response was not a JSON array';
+    }
+  } catch (error) {
+    matchesProbe.error = error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')
+      ? 'Request timed out after 12 seconds'
+      : 'Network or JSON response error';
+  }
+  matchesProbe.durationMs = Date.now() - startedAt;
+  result.matchesProbe = matchesProbe;
+
+  return NextResponse.json(result, {
       status: 200,
       headers: NO_STORE_HEADERS,
     });

@@ -21,7 +21,8 @@
     {
       "binding": "ALKOORRA_DB",
       "database_name": "alkoorra-content",
-      "database_id": "7aaaa738-0c39-4617-925c-0af88c4e13a8"
+      "database_id": "7aaaa738-0c39-4617-925c-0af88c4e13a8",
+      "migrations_dir": "migrations"
     }
   ]
 }

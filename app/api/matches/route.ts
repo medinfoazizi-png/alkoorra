@@ -8,19 +8,12 @@ export async function GET(req: NextRequest) {
   const date = isValidIsoDate(dateParam) ? dateParam : getMoroccoDateString();
 
   const data = await getMatchesByDate(date);
-  return NextResponse.json(
-    {
-      ...data,
-      _diagnostic: 'alkoorra-matches-route-v1',
+  return NextResponse.json(data, {
+    headers: {
+      'Cache-Control':
+        data.delayed || data.unavailable || data.error
+          ? 'no-store'
+          : 'public, s-maxage=30, stale-while-revalidate=15',
     },
-    {
-      headers: {
-        'X-AlKoorra-Route': 'app-api-matches',
-        'Cache-Control':
-          data.delayed || data.unavailable || data.error
-            ? 'no-store'
-            : 'public, s-maxage=30, stale-while-revalidate=15',
-      },
-    }
-  );
+  });
 }

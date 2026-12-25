@@ -42,26 +42,8 @@ async function sstats<T>(path: string, params: Record<string, string | number | 
   const key = url.toString().replace(/([?&]apikey=)[^&]+/, '$1[redacted]');
   const cached = cacheGet<T>(key);
   if (cached !== null) return cached;
+  const response = await fetch(url.toString(), { headers: { Accept: 'application/json' }, cache: 'no-store', signal: AbortSignal.timeout(12_000) });
   lastRequestAt = now();
-  let response: Response;
-  try {
-    response = await fetch(url.toString(), {
-      headers: {
-        Accept: 'application/json',
-        'Accept-Encoding': 'br, gzip',
-      },
-      cache: 'no-store',
-      signal: AbortSignal.timeout(20_000),
-    });
-  } catch (error) {
-    const timedOut =
-      error instanceof Error &&
-      (error.name === 'TimeoutError' || error.name === 'AbortError');
-    lastError = timedOut
-      ? `SStats request timed out for ${path} after 20 seconds`
-      : `SStats network request failed for ${path}`;
-    throw new Error(lastError);
-  }
   if (!response.ok) {
     lastError = `SStats returned HTTP ${response.status} for ${path}`;
     throw new Error(lastError);
